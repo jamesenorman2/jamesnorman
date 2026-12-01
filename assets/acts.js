@@ -1,7 +1,7 @@
 /* The stage acts: short daft routines the agents do on the front page, in the strip just above the seek waveform.
-   James picked these by vote (December 2026, two rounds). Each act belongs to one agent. While music plays, a random act
-   comes on every two to four minutes (the agent due on the main page gets a slightly better chance); the little stick
-   man in the corner can call any of them.
+   James picked these by vote (December 2026, two rounds). Each act belongs to one agent. A random act comes on by itself
+   about half a minute after the page opens, then every minute and a half to three minutes, each act once before any
+   repeats; the little stick man in the corner deals them first too.
    What they say lives in stickmen.js (DEFAULTS), so it can be changed on the admin page like the others.
 
    The homepage hands this file what it needs through window.JN_host (music, the beat, whether another routine is on).
@@ -1035,14 +1035,18 @@
     return true;
   }
   const list = () => Object.keys(ACTS).filter(id => { const sm = SM(); return sm && sm.on(id); });
-  // now and then, while the music plays, a random act comes on (about one every two to four minutes)
+  // a random act comes on by itself: the first about half a minute after the page settles, then one every minute and a
+  // half to three minutes (with or without music). Whoever is due on the main page gets a slightly better chance.
+  let nextAuto = performance.now() + 25000 + Math.random() * 15000, played = [];
   setInterval(() => {
     const h = host(), sm = SM(); if (!h || !sm || current) return;
-    if (!h.musicOn() || h.busy() || h.calm() || !h.ready() || h.peekAgo() < 20000 || performance.now() - lastAct < 120000) return;
-    if (Math.random() > 0.45) return;
-    const all = Object.keys(ACTS).filter(id => sm.on(id)), due = all.filter(id => sm.here(id)); if (!all.length) return;
-    const pool = due.length && Math.random() < 0.35 ? due : all;                 // any act, at random; whoever is due on the main page gets a slightly better chance
-    play(pool[Math.floor(Math.random() * pool.length)], true);
-  }, 25000);
+    const now = performance.now();
+    if (now < nextAuto || h.busy() || h.calm() || !h.ready() || h.peekAgo() < 8000 || document.hidden) return;
+    const all = Object.keys(ACTS).filter(id => sm.on(id)); if (!all.length) return;
+    let fresh = all.filter(id => !played.includes(id)); if (!fresh.length) { played = []; fresh = all; }   // every act comes round before any repeats
+    const due = fresh.filter(id => sm.here(id)), pool = due.length && Math.random() < 0.35 ? due : fresh;
+    const id = pool[Math.floor(Math.random() * pool.length)];
+    if (play(id, true)) { played.push(id); nextAuto = now + (h.musicOn() ? 90000 : 120000) + Math.random() * 60000; }
+  }, 3000);
   window.JN_acts = { play: (id, force = true) => play(id, force), list, ids: Object.keys(ACTS), busy: () => !!current };
 })();

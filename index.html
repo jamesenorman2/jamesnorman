@@ -3081,7 +3081,7 @@ const cornerAct = (() => {
 window.JN_corner = cornerAct;   // try it from the console: JN_corner('cartwheel'), or JN_corner.list for them all
 // the little stick man in the corner: click him and one of the others comes on
 // Each click brings on a different one: everyone takes a turn in a shuffled order before anyone repeats, so the toilet comes round too.
-let clickIdx = 0, lastClick = '';
+let clickIdx = 0, lastClick = '', clickDeck = [];
 function clickEntries() {
   const e = [];
   if (SM.on('chair')) e.push(['chair', () => chairDance(true)]);
@@ -3113,9 +3113,14 @@ $('stickBtn').addEventListener('click', () => {
   if (routineBusy()) { queuedClick = true; setTimeout(() => { queuedClick = false; }, 60000); return; }   // a click during another routine is remembered: he comes on as soon as it ends
   const all = clickEntries(); if (!all.length) return;
   // one by one through ALL of them, in a fixed order, then round again; if one can't come on for some reason, move on to the next rather than doing nothing
-  for (let tries = 0; tries < all.length; tries++) {
-    clickIdx = clickIdx % all.length;
-    const entry = all[clickIdx++];
+  // a shuffled deck: everyone comes round before anyone repeats, and the stage acts (the new ones) are dealt first
+  if (!clickDeck.length || clickDeck.some(k => !all.find(e => e[0] === k))) {
+    const sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const keys = all.map(e => e[0]); clickDeck = sh(keys.filter(k => k.startsWith('a:'))).concat(sh(keys.filter(k => !k.startsWith('a:'))));
+    if (clickDeck[0] === lastClick && clickDeck.length > 1) clickDeck.push(clickDeck.shift());
+  }
+  for (let tries = 0; tries < all.length && clickDeck.length; tries++) {
+    const key = clickDeck.shift(), entry = all.find(e => e[0] === key); if (!entry) continue;
     const was = calm; calm = false;                                                 // he was asked for, so he comes on even in Calm mode
     try { entry[1](); } catch (err) { /* try the next one */ } finally { calm = was; }
     lastClick = entry[0];
@@ -3131,7 +3136,7 @@ requestAnimationFrame(frame);
 startSoundCloud();
 })();
 </script>
-<script src="/assets/acts.js?v=2"></script>
+<script src="/assets/acts.js?v=3"></script>
 <script src="/assets/config.js"></script>
 <script src="/assets/konami.js"></script>
 </body>
