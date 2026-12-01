@@ -705,43 +705,47 @@
       return { L, T, names: [['CODPIECE', x], ['MR. PARTICULAR', px]].filter(n => n[1] != null), say, done: t > 11.4 && x > k.W + 40 };
     } };
 
-  // LLOYD: the laser show, with the same laser head as his ballroom rig on the agents page. He sets it on a stand; it
-  // throws coloured beams down onto the floor, sweeping further and flashing on the kick, the colours changing every
-  // few seconds (red; green and blue; everything), then it goes out and he packs up.
-  ACTS.haircut = { agent: 'LLOYD', init: k => ({ x0: spot(k.W, 0.3, 60, 220), mode: Math.floor(Math.random() * 3) }),
+  // LLOYD: the laser show. Sets a small projector on the floor; a fan of beams sweeps on the beat, locks into a turning
+  // cone that flashes on every kick, collapses to one beam and goes out. He packs up and walks off.
+  ACTS.haircut = { agent: 'LLOYD', init: k => ({ x0: spot(k.W, 0.36, 60, 200) }),
     frame(t, k, s) {
-      const L = [], T = [], x0 = s.x0, b = k.beat, hx = x0 + 22, hy = G - 40; let x = x0, f = 1, o = {}, say = null;
-      const tOn = 2.6, tOut = 9.6, tPack = 10.4;
-      if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); o.hr = [9, 0]; }
-      else if (t < tOn) { o.HR = [hx - 3, hy + 1]; }
-      else if (t < tOut) { o.hl = [-5, 5]; o.hr = [5, 4]; o.edl = -1; o.edr = 1; o.nod = ((t / b) % 1) < 0.3 ? 0.2 : 0; }
-      else if (t < tPack) { o.HR = [hx - 3, hy + 1]; }
-      else { x = x0 - (t - tPack) * 60; f = -1; Object.assign(o, walk((t - tPack) * 9)); o.hr = [-9, 0]; }
+      const L = [], T = [], x0 = s.x0, b = k.beat, ex = x0 + 18, ey = G - 7; let x = x0, f = 1, o = {}, say = null;
+      const tOn = 2.8, tLock = 6.4, tOut = 10.6, tPack = 11.4;
+      if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); o.hr = [9, 7]; }
+      else if (t < tOn) { o.lean = 0.75 * S(seg(t, 2.2, tOn) * PI); o.HR = [ex - 2, ey - 2]; }
+      else if (t < tOut) { o.hl = [-5, 5]; o.hr = [5, 4]; o.edl = -1; o.edr = 1; o.nod = ((t / b) % 1) < 0.3 ? 0.2 : 0; }   // arms folded, nodding to it
+      else if (t < tPack) { o.lean = 0.75 * S(seg(t, tOut, tPack) * PI); o.HR = [ex - 2, ey - 2]; }
+      else { x = x0 + (t - tPack) * 60; Object.assign(o, walk((t - tPack) * 9)); o.hr = [9, 7]; }
       const m = man({ x, f, ...o });
       L.push({ d: m.d });
-      const onStand = t >= 2.2 && t < tPack, H0 = onStand ? [hx, hy] : [m.hR[0] + 3 * f, m.hR[1] - 2];
-      if (onStand) L.push({ d: `M${P(hx - 9, G)}L${P(hx, G - 16)}L${P(hx + 9, G)}M${P(hx, G - 16)}V${n1(hy + 3)}`, w: 1.2 });
-      L.push({ d: `M${P(H0[0] - 5, H0[1] - 2)}h10v7h-10z`, w: 1.3 });                                   // the laser head, as in the ballroom
+      // the projector: on the floor until he picks it up again
+      const px = t < 2.6 ? m.hR[0] + 2 : t < tPack + 0.2 ? ex : m.hR[0] + 2, py = t < 2.6 || t >= tPack + 0.2 ? m.hR[1] + 4 : ey + 5;
+      L.push({ d: `M${P(px - 6, py)}h12v-6h-12zM${P(px + 6, py - 3)}h2`, w: 1.3 });
+      // the beams
       if (t > tOn && t < tOut + 0.3) {
-        const on = ease(seg(t, tOn, tOn + 0.35)) * (1 - ease(seg(t, tOut - 0.4, tOut + 0.2)));
-        const ph = t / b, kick = Math.exp(-((ph % 1) * 6)), E = 0.5 + 0.3 * S(t * 0.7), reach = 0.5 + 0.75 * E + 0.2 * kick;
-        const COL = ['#ff2a2a', '#37ff7a', '#36c9ff', '#ff48e0', '#ffe23b'], mode = (s.mode + Math.floor((t - tOn) / 2.4)) % 3;
-        const wash = mode === 0 ? 'rgba(255,40,40,' : mode === 1 ? 'rgba(55,255,150,' : 'rgba(255,70,225,';
-        L.push({ d: `M0 0H${k.W}V${H}H0Z`, s: 'none', f: wash + n1((0.03 + 0.06 * kick) * on) + ')' });       // the colour wash
-        const ex = hx + 5, ey = hy + 1, n = mode === 2 ? 4 : 3, cx = hx + 40;
-        for (let j = 0; j < n; j++) {
-          const p = ph * (0.8 + j * 0.25) * 0.9 + j * 2.3;
-          const tx = clamp(cx + S(p) * min(k.W * 0.42, 340) * reach, 10, k.W - 10), ty = H - 6 + C(p * 1.3) * 4;
-          const col = mode === 0 ? COL[0] : mode === 1 ? COL[1 + j % 2] : COL[j % COL.length];
-          const a = Math.atan2(ty - ey, tx - ex), wv = (5 + 6 * E + 5 * kick), nx = -S(a) * wv, ny = C(a) * wv;
-          L.push({ d: poly([[ex, ey], [tx + nx, ty + ny], [tx - nx, ty - ny]]), s: 'none', f: col, o: (0.12 + 0.1 * kick) * on });          // the cone
-          L.push({ d: `M${P(ex, ey)}L${P(tx, ty)}`, s: col, w: 1 + 0.6 * E + 1.4 * kick, o: min(1, 0.55 + 0.4 * E + 0.4 * kick) * on }); // the hot core
-          L.push({ d: `M${P(tx - 6 - 4 * kick, ty)}a${n1(6 + 4 * kick)} ${n1(2 + kick)} 0 1 0 ${n1(12 + 8 * kick)} 0a${n1(6 + 4 * kick)} ${n1(2 + kick)} 0 1 0 ${n1(-12 - 8 * kick)} 0`, s: 'none', f: col, o: (0.35 + 0.4 * kick) * on });   // where it lands
+        const on = ease(seg(t, tOn, tOn + 0.4)), off = 1 - ease(seg(t, tOut - 0.6, tOut + 0.2)), ph = t / b, kick = Math.exp(-((ph % 1) * 6));
+        const lock = ease(seg(t, tLock, tLock + 1)), N = 9, beams = [];
+        for (let i = 0; i < N; i++) {
+          const u = i / (N - 1) - 0.5;
+          const fan = -PI / 2 + u * 1.9 * on + S(ph * PI * 0.5) * 0.55;                     // the fan sweeps left and right with the bars
+          const cone = -PI / 2 + S(i / N * PI * 2 + t * 1.6) * 0.42;                          // the cone: beams round a turning circle
+          const collapse = ease(seg(t, tOut - 1.2, tOut - 0.6));
+          beams.push(lerp(lerp(fan, cone, lock), -PI / 2, collapse));
         }
-        L.push({ d: circ(ex, ey, 2 + kick * 1.4), s: 'none', f: '#fff', o: on });
+        const len = 420, bright = (0.55 + 0.45 * kick * lock) * off * on;
+        let d1 = '', d2 = '', d3 = '';
+        for (const a of beams) {
+          const p1 = [ex + C(a) * len * 0.2, ey + S(a) * len * 0.2], p2 = [ex + C(a) * len * 0.5, ey + S(a) * len * 0.5], p3 = [ex + C(a) * len, ey + S(a) * len];
+          d1 += `M${P(ex, ey - 2)}L${P(...p1)}`; d2 += `M${P(...p1)}L${P(...p2)}`; d3 += `M${P(...p2)}L${P(...p3)}`;
+        }
+        L.push({ d: d1 + d2, s: '#33e6ff', w: 4, o: 0.12 * bright });                         // a soft glow round the lower beams
+        L.push({ d: d1, s: '#7df0ff', w: 1.1, o: bright });
+        L.push({ d: d2, s: '#7df0ff', w: 1, o: 0.6 * bright });
+        L.push({ d: d3, s: '#7df0ff', w: 0.9, o: 0.25 * bright });                             // fading out as they rise
+        L.push({ d: circ(ex, ey - 2, 2.2 + kick * 1.5 * lock), s: 'none', f: '#e8fdff', o: bright });
       }
-      if (t > tOn + 0.2 && t < tOn + 1.8) say = sayAt(m, k.line('say'));
-      return { L, T, names: [['LLOYD', x]], say, done: t > tPack && x < -40 };
+      if (t > tOn + 0.2 && t < tOn + 2) say = sayAt(m, k.line('say'));
+      return { L, T, names: [['LLOYD', x]], say, done: t > tPack && x > k.W + 40 };
     } };
 
   // BORING: files one form. The pile grows every beat until it topples on him. A hand pokes out and stamps APPROVED.
@@ -962,7 +966,7 @@
     torch: () => 12.8, smoke: () => 13, frisbee: () => 13.4, morse: (k, s) => 3 + s.msg.length * k.beat + 1.8,
     scaffold: k => 2.4 + 5 * k.beat + 1.6 + 1.4 + 0.8 + 2.4, snooze: (k, s) => (s.wake || 7) + 4.4, tape: () => 12.6, bouncers: () => 12,
     clicker: k => 2.6 + 8 * k.beat + 2.6, spinner: () => 10.4, fishing: () => 11.6, chart: () => 11, airhorn: () => 9.8,
-    fire: () => 11, baywatch: () => 12, windmill: () => 11.2, haircut: () => 10.8, forms: k => 2.4 + 7 * k.beat + 0.3 + 3.4,
+    fire: () => 11, baywatch: () => 12, windmill: () => 11.2, haircut: () => 11.6, forms: k => 2.4 + 7 * k.beat + 0.3 + 3.4,
     robot: k => 2.4 + 5 * k.beat + 2.6 + 2.4, banana: (k, s) => 4.6 + (k.W + 30 - s.xb) / 130 + 3, bowl: () => 8.6, whale: () => 13.2,
     aragon: (k, s) => s.end + 1.4
   };

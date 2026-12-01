@@ -125,7 +125,7 @@
 
 <script src="/assets/config.js"></script>
 <script src="/assets/konami.js"></script>
-<script src="/assets/stickmen.js?v=19"></script>
+<script src="/assets/stickmen.js?v=20"></script>
 <script src="/assets/housefx.js?v=3"></script>
 <script>
 (() => {
@@ -375,7 +375,7 @@ function makeMen() {
     { name: 'FISH FISH', path: route(true), i: 0, u: PW, v: cv, pause: 0, step: 0 },
     { name: 'FISH', path: [{ u: PW * 0.55, v: cv + floor.Dc * 0.25 }, { u: PW - 22 * SM, v: cv, hold: 3 }], i: 0, u: PW * 0.55, v: cv, pause: 0, step: 0 }
   ];
-  floor.men.forEach(m => { const p = m.path[0]; if (p) { m.u = p.u; m.v = p.v; } });
+  floor.men.forEach((m, k) => { const p = m.path[0]; if (p) { m.u = p.u; m.v = p.v; } patrolFromClock(m, k); });
 }
 
 // ─── drawing primitives in plan space ───
@@ -1069,7 +1069,7 @@ function whimRoute(a, w, r, sm, dt, home, stay) {
     }
     const mate = Object.keys(res).filter(n => { const q = res[n]; return n !== w.name && q && !q.moving && !q.trip && !q.duty && !q.whim && !(q.hold > t) && roomAt(q.u, q.v) === roomAt(a.u, a.v) && Math.hypot(q.u - a.u, q.v - a.v) < 90 * sm; });
     if (!mate.length) return false;
-    const who = pickOne(mate), q = res[who]; q.hold = t + 11; a.whim = { type: 'rps', who, phase: 'go' }; a.q = routeTo(a.u, a.v, roomAt(q.u, q.v), { u: q.u - 9 * sm, v: q.v }); return true;
+    const fm = mate.filter(n => friendsOf(w.name).includes(n)), who = pickOne(fm.length ? fm : mate), q = res[who]; q.hold = t + 11; a.whim = { type: 'rps', who, phase: 'go' }; a.q = routeTo(a.u, a.v, roomAt(q.u, q.v), { u: q.u - 9 * sm, v: q.v }); return true;
   }
   if (W.type === 'home') { if (whimWalk(a, 55, sm, dt)) return true; a.whim = null; a.nextWhim = t + 25 + Math.random() * 60; a.moving = false; return false; }
   if (whimWalk(a, W.type === 'zoomies' ? 100 : W.type === 'party' ? 70 : 55, sm, dt)) return true;
@@ -1085,9 +1085,10 @@ function whimRoute(a, w, r, sm, dt, home, stay) {
     if (k < 1) { a.whimHop = Math.abs(Math.sin(k * Math.PI * 5)) * 9 * sm; a.u = W.u0 + k * 26 * sm; a.whimPose = 'jump'; return true; }
     bubbles.push({ who: w.name, text: pickOne(['I win!', 'Nailed it.', 'Beat my record.']), t0: t, life: 2 }); toHome(); return true;
   }
+  if (W.type === 'look') { a.whimPose = 'think'; if (!W.t0) W.t0 = t; if (t - W.t0 > 4) toHome(); return true; }
   if (W.type === 'rps') {
     if (W.phase === 'go') { W.phase = 'play'; W.t0 = t; bubbles.push({ who: w.name, text: 'Rock, paper, scissors!', t0: t, life: 2 }); }
-    if (t - W.t0 > 2.4 && !W.said) { W.said = true; bubbles.push({ who: W.who, text: pickOne(['Scissors! Ha!', 'Paper beats rock!', 'Rock! Get in.', 'Best of three?']), t0: t, life: 2.2 }); bubbles.push({ who: w.name, text: pickOne(['You cheated.', 'Again!', 'Hmph.', 'Fair enough.']), t0: t + 1.2, life: 2.2 }); }
+    if (t - W.t0 > 2.4 && !W.said) { W.said = true; remember('rps', W.who, w.name); bubbles.push({ who: W.who, text: pickOne(['Scissors! Ha!', 'Paper beats rock!', 'Rock! Get in.', 'Best of three?']), t0: t, life: 2.2 }); bubbles.push({ who: w.name, text: pickOne(['You cheated.', 'Again!', 'Hmph.', 'Fair enough.']), t0: t + 1.2, life: 2.2 }); }
     a.whimPose = 'point'; if (t - W.t0 > 5.5) { if (res[W.who]) res[W.who].hold = 0; toHome(); } return true;
   }
   if (W.type === 'party') {
@@ -1178,7 +1179,7 @@ function sanassiHunt(a, r, sm, dt, homeFn) {
     if (Math.hypot(q.u - a.u, q.v - a.v) < 15 * sm && roomAt(q.u, q.v) === roomAt(a.u, a.v)) {                         // close enough: CHOMP
       H.phase = 'bite'; H.t0 = t; a.q = []; a.moving = false; bite.victim = H.who; bite.t0 = t; bite.from = { u: a.u, v: a.v };
       if (bites.d !== dayKey()) { bites.d = dayKey(); bites.n = 0; bites.who = {}; }
-      bites.n++; bites.who[H.who] = 1; saveBites(); q.biteMsg = BITE_YELP[Math.floor(Math.random() * BITE_YELP.length)]; return true;
+      bites.n++; bites.who[H.who] = 1; saveBites(); remember('bite', 'SANASSI', H.who); q.biteMsg = BITE_YELP[Math.floor(Math.random() * BITE_YELP.length)]; return true;
     }
   } else if (H.phase === 'bite') {
     a.moving = false; if (t - H.t0 > 1.6) { bite.victim = null; H.phase = 'home'; a.q = routeTo(a.u, a.v, roomAt(homeFn().u, homeFn().v), homeFn()); }
@@ -1427,11 +1428,12 @@ function famTick(dt, sm) {
   if (!ball) return;
   if (F.phase === 'wait') {
     if (t < F.next) return;
-    F.phase = 'tour'; F.u = -8; F.v = floor.cv; F.step = 0; F.mode = 'enter'; F.room = ball; F.stopK = 0; F.stopUntil = 0; F.first = true; F.spawn = t; F.catWith = true; F.catUntil = t + 30; F.catMeet = t + 100; F.with = true; F.withUntil = t + 12; F.withCap = t + 20; F.meetAt = t + 12 + 480;
-    F.trail = []; for (let d = 240; d >= 0; d -= 3) F.trail.push({ u: F.u - d * sm, v: F.v });
-    F.q = routeTo(F.u, F.v, ball, at(ball, 0.45, 0.6)); F.said = t + 3.2;
-    famSay('CODPIECE', 'Ooh! It’s Wifeo! And all the little ones! In you come, gorgeous!', 0, 3.4); famSay('MR. PARTICULAR', 'Always, always, darlings. Rope’s open for you!', 1.6, 3);
-    famSay('WIFEO', FAM_ASK[0], 3.6, 3.4);
+    // she is already somewhere in the house: the clock picks the room (the same for everyone), or this browser remembers it
+    const c0 = famFromClock(F, sm, ball);
+    F.phase = 'tour'; F.u = c0.u; F.v = c0.v; F.step = 0; F.mode = c0.room === ball ? 'daddy' : 'room'; F.room = c0.room; F.stopK = 1; F.stopUntil = t + 6 + Math.random() * 10; F.first = false; F.spawn = t;
+    F.catWith = true; F.catUntil = t + 30; F.catMeet = t + 100; F.with = c0.with; F.withUntil = t + 6; F.withCap = t + 14; F.meetAt = t + 200 + Math.random() * 300; F.daddyAt = c0.room === ball ? t : -999;
+    F.trail = []; for (let d = 120; d >= 0; d -= 3) F.trail.push({ u: F.u - d * sm * 0.1, v: F.v });
+    F.q = []; F.anchor = { u: F.u, v: F.v }; F.lwt = 0; F.said = t + 2; F.actUntil = t + 3;
     return;
   }
   const moving = F.q.length > 0;
@@ -1625,20 +1627,34 @@ function drawBallroom(r, sm, s) {
     fx.globalAlpha = (0.04 + 0.08 * mus.e + 0.1 * Math.min(1, mus.hit)) * k; fx.fillStyle = `rgb(${wash})`; fx.beginPath();
     [[r.u, r.v], [r.u + r.w, r.v], [r.u + r.w, r.v + r.d], [r.u, r.v + r.d]].forEach(([u, v], i) => { const q = P(u, v, 0); i ? fx.lineTo(q[0], q[1]) : fx.moveTo(q[0], q[1]); }); fx.fill();
     const cu = r.u + r.w * 0.5, cv = r.v + r.d * 0.5, E = mus.e, H = Math.min(1, mus.hit), reach = 0.5 + 0.75 * E + 0.2 * H;                 // the beams sweep faster and reach further the louder it gets, and flash on a hit
+    const mb = at(r, 0.5, 0.45), mbc = P(mb.u, mb.v, 62 * sm);                                                                      // every laser is aimed at the mirror ball and bounces off it onto the floor
     corners.forEach((c, i) => {
       const e = P(c[0], c[1], zc);
       for (let j = 0; j < (mode === 2 || E > 0.7 ? 4 : E < 0.3 ? 1 : 2); j++) {
         const ph = mus.ph * (0.8 + j * 0.25) + i * 1.7 + j * 2.3, q = P(cu + Math.sin(ph) * r.w * 0.32 * reach, cv + Math.cos(ph * 1.3) * r.d * 0.34 * reach, 0);
         const col = mode === 0 ? COL[0] : mode === 1 ? COL[1 + (i + j) % 2] : COL[(i + j) % COL.length];
         if (HFX.ok) {                                                                                                   // on the graphics chip: a cone of light that widens away from the head, with a hot core and a glowing spot where it lands
-          const rgb = hexRgb(col); HFX.beam(e[0], e[1], q[0], q[1], rgb, (1 + 0.5 * E) * s, (2.5 + 3 * E + 2.5 * H) * s, Math.min(1, 0.5 + 0.4 * E + 0.3 * H) * k);
+          const rgb = hexRgb(col); HFX.beam(e[0], e[1], mbc[0], mbc[1], rgb, (0.8 + 0.3 * E) * s, (1.2 + 1.5 * E) * s, Math.min(1, 0.45 + 0.4 * E + 0.3 * H) * k);
+          HFX.beam(mbc[0], mbc[1], q[0], q[1], rgb, (1 + 0.5 * E) * s, (2.5 + 3 * E + 2.5 * H) * s, Math.min(1, 0.5 + 0.4 * E + 0.3 * H) * k); HFX.glow(mbc[0], mbc[1], (3 + 3 * H) * s, rgb, (0.25 + 0.35 * H) * k);
           HFX.glow(q[0], q[1], (4 + 3 * E + 4 * H) * s, rgb, (0.3 + 0.3 * H) * k); HFX.glow(e[0], e[1], 3 * s, rgb, 0.4 * k); continue;
         }
-        fx.strokeStyle = col; fx.fillStyle = col; fx.lineWidth = 1 + 0.6 * E + 1.4 * H; fx.globalAlpha = Math.min(1, 0.4 + 0.5 * E + 0.4 * H) * k; fx.beginPath(); fx.moveTo(e[0], e[1]); fx.lineTo(q[0], q[1]); fx.stroke();
+        fx.strokeStyle = col; fx.fillStyle = col; fx.lineWidth = 1 + 0.6 * E + 1.4 * H; fx.globalAlpha = Math.min(1, 0.4 + 0.5 * E + 0.4 * H) * k; fx.beginPath(); fx.moveTo(e[0], e[1]); fx.lineTo(mbc[0], mbc[1]); fx.lineTo(q[0], q[1]); fx.stroke();
         fx.globalAlpha = (0.3 + 0.4 * H) * k; fx.beginPath(); fx.ellipse(q[0], q[1], (3 + 3 * E + 3 * H) * s, (1.5 + 1.5 * E + 1.5 * H) * s, 0, 0, 7); fx.fill();
       }
     });
-    const b = at(r, 0.5, 0.45), bc = P(b.u, b.v, 62 * sm);                                                                                                               // the mirror ball throws its beams down
+    { // Lloyd's fan projector on the floor by the stage: a fan of thin beams sweeping with the bars, locking into a turning cone that flashes on the kick
+      const fp = at(r, 0.24, 0.18), e0 = P(fp.u, fp.v, 2 * sm), ph = beatPhase(), kick = Math.exp(-((ph % 1) * 6)), lock = Math.floor((floor.t - laser.start) / 8) % 2 ? 1 : 0;
+      const N = 9, len = Math.min(r.w, r.d) * 1.1;
+      fx.save(); fx.strokeStyle = '#7df0ff'; fx.lineCap = 'round';
+      fx.globalAlpha = 0.9 * k; fx.strokeRect(e0[0] - 4 * sm, e0[1] - 2 * sm, 8 * sm, 4 * sm);
+      for (let i = 0; i < N; i++) {
+        const u = i / (N - 1) - 0.5, fan = -Math.PI / 2 + u * 1.9 + Math.sin(ph * Math.PI * 0.5) * 0.55, cone = -Math.PI / 2 + Math.sin(i / N * Math.PI * 2 + floor.t * 1.6) * 0.42;
+        const a2 = fan + (cone - fan) * lock, br = (0.45 + 0.55 * kick * (lock ? 1 : 0.4)) * k;
+        for (const [f0, f1, al] of [[0, 0.3, 1], [0.3, 0.65, 0.55], [0.65, 1, 0.2]]) { fx.globalAlpha = al * br; fx.lineWidth = 1; fx.beginPath(); fx.moveTo(e0[0] + Math.cos(a2) * len * f0, e0[1] + Math.sin(a2) * len * f0); fx.lineTo(e0[0] + Math.cos(a2) * len * f1, e0[1] + Math.sin(a2) * len * f1); fx.stroke(); }
+      }
+      fx.globalAlpha = k; fx.fillStyle = '#e8fdff'; fx.beginPath(); fx.arc(e0[0], e0[1] - 1 * sm, (1.6 + kick * 1.2) * sm, 0, 7); fx.fill(); fx.restore();
+    }
+    const b = mb, bc = mbc;                                                                                                               // the mirror ball throws its beams down
     fx.strokeStyle = '#fff'; fx.fillStyle = '#fff'; fx.lineWidth = 1;
     for (let i = 0; i < 10; i++) { const an = mus.ph * 0.9 + i * Math.PI / 5, q = P(b.u + Math.cos(an) * r.w * (0.1 + 0.12 * mus.e + 0.05 * Math.min(1, mus.hit)), b.v + Math.sin(an) * r.d * (0.18 + 0.2 * mus.e), 0);
       if (HFX.ok) { HFX.beam(bc[0], bc[1], q[0], q[1], [1, 1, 1], 0.7 * s, 2 * s, (0.2 + 0.35 * mus.e + 0.3 * Math.min(1, mus.hit)) * k); HFX.glow(q[0], q[1], 5 * s, [1, 1, 1], 0.55 * k); continue; }
@@ -1738,6 +1754,202 @@ function danceMan(x, y, s, a, name, k) {
   stickMan(x, y - lift, s, ph * Math.PI, style === 'spin' ? 'dance' : style, name);
 }
 
+// ─── THE HOUSE CLOCK, REAL JOBS, FRIENDS, MEMORY AND REACTIONS ───
+// The house keeps time with the real clock, so it is mid-story when you arrive and every visitor sees the same thing:
+// each agent has a timetable that moves on every five minutes (at their desk, on a break, or visiting a friend), the
+// family's tour and the corridor patrols are placed by the clock, and agents walk their real reports over to Frankie's
+// desk. They have friends, remember what happened (bites, games, reports, music) and bring it up; they notice you
+// hovering and come to look where you click. What the house was doing is kept in this browser, so a refresh carries on.
+const PERIOD = 300;
+const nowS = () => Date.now() / 1000;
+const hashS = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const seeded = key => { let x = hashS(key) || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+const BREAKS = ['/security/martyns-law/', '/bar/', '/security/layers/'];            // the kitchen, the bar and the chill-out room
+const FRIENDS = [['HARRY', 'BORING'], ['OLD SCHOOL', 'NORMAL'], ['LLOYD', 'MASTERPIECE'], ['GCHQ', 'FRANKIE'], ['ENGINEER', 'OATIE MAN'], ['SNOOPY', 'BLOG-HEAD'],
+  ['QUIZZY RASCAL', 'HANDBOOK'], ['JACK MAN', 'ABNORMAL'], ['HARRY', 'LLOYD'], ['BORING', 'HANDBOOK'], ['MASTERPIECE', 'OLD SCHOOL']];
+const friendsOf = n => FRIENDS.filter(p => p.includes(n)).map(p => p[0] === n ? p[1] : p[0]);
+const FIXED = n => n === 'NORMAL' || n === 'SANASSI' || KIDS.includes(n);           // the DJ stays at the decks, Sanassi does his own thing, the kids follow Mum
+const homeOf = n => { const R = RESIDENTS.find(x => x[0] === n); return R ? floor.rooms.find(r => R[1].includes(r.path)) : null; };
+const nice = n => shown(n).split(' ').map(w => w[0] + w.slice(1).toLowerCase()).join(' ');
+const short = (t, n = 56) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+
+// ── the timetable ──
+function planFor(name, home, n) {
+  const R = seeded(name + ':' + n), roll = R();
+  const pickSt = r => { const k = KITS[r.path] || {}, st = k.stations || [], rsv = k.reserved || []; const ok = st.map((_, i) => i).filter(i => !rsv.includes(i) && st[i][2] !== 'lie'); return ok.length ? ok[Math.floor(R() * ok.length)] : 0; };
+  if (FIXED(name) || roll < 0.58) return { room: home, st: pickSt(home), kind: 'desk' };
+  if (roll < 0.83) { const r = floor.rooms.find(q => q.path === BREAKS[Math.floor(R() * BREAKS.length)]); if (r && r !== home && KITS[r.path]) return { room: r, st: pickSt(r), kind: 'break' }; }
+  const fr = friendsOf(name).map(f => [f, homeOf(f)]).filter(([, r]) => r && r !== home && KITS[r.path]);
+  if (fr.length) { const [f, r] = fr[Math.floor(R() * fr.length)]; return { room: r, st: pickSt(r), kind: 'visit', friend: f }; }
+  return { room: home, st: pickSt(home), kind: 'desk' };
+}
+const BREAK_OFF = ['Coffee. Back in five.', 'Five-minute break.', 'Stretching my legs.', 'Kettle’s calling.'];
+const spotOf = p => { const s0 = (KITS[p.room.path].stations || [])[p.st] || [0.5, 0.5, 'check']; return { spot: at(p.room, s0[0], s0[1]), pose: ['lie', 'dance', 'rave'].includes(s0[2]) ? 'check' : s0[2] || 'check', lines: s0[3] || [] }; };
+// the timetable for this agent: walks to wherever the clock says, and stays there doing what that spot is for
+function schedRoute(a, name, home, sm, dt) {
+  if (FIXED(name) || raving() || a.trip || a.duty) return false;
+  const n = Math.floor(nowS() / PERIOD);
+  if (a.period !== n) {
+    a.period = n; const p = a.plan = planFor(name, home, n);
+    if (p.room === home) { a.st = p.st; a.dwell = 0; a.sched = roomAt(a.u, a.v) !== home ? { home: true } : null; if (a.sched) { const h = spotOf(p); a.q = routeTo(a.u, a.v, home, h.spot); } }
+    else {
+      const h = spotOf(p); a.sched = { ...h, said: false, friend: p.friend, kind: p.kind }; a.q = routeTo(a.u, a.v, p.room, h.spot);
+      if (Math.random() < 0.6) bubbles.push({ who: name, text: p.kind === 'visit' ? `Popping over to see ${nice(p.friend)}.` : pickOne(BREAK_OFF), t0: floor.t + 0.2, life: 2.6 });
+    }
+  }
+  const S = a.sched; if (!S) return false;
+  if (whimWalk(a, 50, sm, dt)) return true;
+  if (S.home) { a.sched = null; return false; }
+  if (Math.hypot(a.u - S.spot.u, a.v - S.spot.v) > 4 * sm) { a.q = routeTo(a.u, a.v, roomAt(S.spot.u, S.spot.v), S.spot); return true; }     // pulled away by something else: go back
+  a.moving = false;
+  if (!S.said) { S.said = true; const f = S.friend && res[S.friend];
+    if (f && roomAt(f.u, f.v) === roomAt(a.u, a.v)) { bubbles.push({ who: name, text: pickOne([`Morning, ${nice(S.friend)}!`, `${nice(S.friend)}! Got a minute?`, `Brought you a biscuit, ${nice(S.friend)}.`]), t0: floor.t + 0.3, life: 2.8 }); bubbles.push({ who: S.friend, text: pickOne(['Oh, hello!', 'Always.', 'Pull up a chair.']), t0: floor.t + 2, life: 2.4 }); }
+    else if (S.lines.length && Math.random() < 0.7) bubbles.push({ who: name, text: pickOne(S.lines), t0: floor.t + 0.3, life: 3 }); }
+  return true;
+}
+// where they start: what the clock says (or, within a few minutes of a refresh, where this browser last saw them)
+function placeFromClock(a, name, home, sm) {
+  if (FIXED(name)) return;
+  const sv = saved && saved.ag && saved.ag[name], fresh = saved && Date.now() - saved.at < 10 * 60e3;
+  if (fresh && sv) { const r = floor.rooms.find(q => q.path === sv.p); if (r) { const q = at(r, sv.fu, sv.fv); a.u = q.u; a.v = q.v; a.period = sv.n; if (sv.st != null && (KITS[home.path].stations || [])[sv.st]) { a.st = sv.st; a.dwell = sv.d || 3; } if (r !== home) a.sched = { spot: { u: q.u, v: q.v }, pose: sv.pose || 'check', lines: [], said: true }; return; } }
+  const n = Math.floor(nowS() / PERIOD), into = nowS() % PERIOD, p = planFor(name, home, into < 25 ? n - 1 : n), h = spotOf(p);
+  a.u = h.spot.u; a.v = h.spot.v; a.period = into < 25 ? n - 1 : n; a.plan = p;                                  // just after the hour mark they are still where they were, about to set off
+  if (p.room === home) a.st = p.st; else a.sched = { ...h, said: true, friend: p.friend, kind: p.kind };
+}
+
+// ── real jobs: when an agent's report is in, they walk it over to Frankie's desk in the control room ──
+const JOB_OF = Object.fromEntries(DAY.map(([id, nm]) => [nm.replace(/^AGENT /, ''), id]));
+const reportOf = name => { const id = JOB_OF[name], r = floor.day && floor.day[id]; return r && r.report && r.report.summary ? { text: r.report.summary, at: Date.parse(r.created_at) || 0 } : null; };
+const FRANKIE_THANKS = ['Thanks, {N}. On the handover.', 'Got it, {N}. Filed.', 'Lovely, {N}. Noted.', 'Cheers, {N}.'];
+function deliverRoute(a, name, home, sm, dt, homeSpot) {
+  if (name === 'FRANKIE' || a.duty || a.trip) return false;
+  const t = floor.t, D = a.deliv;
+  if (!D) {
+    const rep = reportOf(name); if (!rep) return false;
+    if (a.repSeen == null) a.repSeen = Date.now() - rep.at < 15 * 60e3 ? 0 : rep.at;                           // a report that came in during the last 15 minutes is still to be delivered
+    const hour = Math.floor(nowS() / 3600), slot = 2 + hashS(name) % 55, minute = (nowS() % 3600) / 60;     // and each agent re-files it once an hour, at their own minute (the same for everyone watching)
+    const due = rep.at > a.repSeen || (minute >= slot && minute < slot + 1.5 && a.delivHour !== hour);
+    if (!due || raving()) return false;
+    const ctl = floor.rooms.find(q => q.path === '/night-shift/'); if (!ctl) return false;
+    a.repSeen = rep.at; a.delivHour = hour;
+    const f = res.FRANKIE, tgt = f && roomAt(f.u, f.v) === ctl ? { u: f.u + 11 * sm, v: f.v + 2 * sm } : at(ctl, 0.5, 0.6);
+    a.deliv = { phase: 'go', text: rep.text, tgt }; a.q = routeTo(a.u, a.v, ctl, tgt); a.carry = true; a.whim = null; a.sched = null;
+    bubbles.push({ who: name, text: pickOne(['Report’s in. Taking it to Frankie.', 'Today’s report, hot off the press.', 'Filing time.']), t0: t + 0.2, life: 2.6 });
+    return true;
+  }
+  if (whimWalk(a, 60, sm, dt)) return true;
+  a.moving = false;
+  if (D.phase === 'go') { D.phase = 'hand'; D.t0 = t; bubbles.push({ who: name, text: 'Filed: ' + short(D.text), t0: t, life: 3.4 }); remember('filed', name, null, D.text); }
+  if (D.phase === 'hand') {
+    if (t - D.t0 > 1.8 && !D.thanked) { D.thanked = true; if (res.FRANKIE) bubbles.push({ who: 'FRANKIE', text: pickOne(FRANKIE_THANKS).replace('{N}', nice(name)), t0: t, life: 2.4 }); a.carry = false; }
+    if (t - D.t0 > 3.6) { D.phase = 'back'; a.q = routeTo(a.u, a.v, home, homeSpot()); }
+    return true;
+  }
+  a.deliv = null; return false;                                                                              // home again
+}
+
+// ── memory: the last few things that happened, kept in this browser and brought up in conversation ──
+const MEM_MAX = 40;
+function remember(k, who, other, text) { memory.push({ k, who, other: other || null, text: text ? short(text, 80) : null, at: Date.now() }); while (memory.length > MEM_MAX) memory.shift(); }
+const ago = ms => { const m = (Date.now() - ms) / 60e3; return m < 3 ? 'just now' : m < 50 ? 'earlier' : m < 600 ? 'this morning' : 'yesterday'; };
+function memoryLine(name, other) {
+  const rec = memory.slice().reverse().filter(m => Date.now() - m.at < 24 * 3600e3);
+  const ab = rec.find(m => m.k === 'bite' && (m.other === other || m.other === name));
+  if (ab && Math.random() < 0.6) return ab.other === name ? `Sanassi bit me ${ago(ab.at)}. Again.` : `How’s the leg, ${nice(other)}? Sanassi got you ${ago(ab.at)}.`;
+  const g = rec.find(m => m.k === 'rps' && [m.who, m.other].includes(name));
+  if (g && Math.random() < 0.5) return g.who === name ? `I won at rock, paper, scissors ${ago(g.at)}. Just saying.` : `${nice(g.who)} beat me at rock, paper, scissors ${ago(g.at)}. Rematch.`;
+  const fl = rec.find(m => m.k === 'filed' && m.who === other);
+  if (fl && Math.random() < 0.6) return `Read your report, ${nice(other)}: “${short(fl.text, 40)}”`;
+  const mine = reportOf(name); if (mine && Math.random() < 0.5) return `Mine today: ${short(mine.text, 48)}`;
+  const mu = rec.find(m => m.k === 'music'); if (mu && Math.random() < 0.4) return `That tune ${ago(mu.at)}, though.`;
+  return pickOne(['Coffee later?', 'Same time tomorrow?', 'Busy day?', 'Did you see the handover?', 'Have you seen Frankie’s cat?']);
+}
+const FRIEND_REPLIES = ['Ha! Classic.', 'Don’t remind me.', 'Tell me about it.', 'Always.', 'Go on then.', 'Fair.', 'You’re not wrong.'];
+
+// ── what this browser remembers between visits ──
+const HKEY = 'jn-house';
+const saved = (() => { try { return JSON.parse(localStorage.getItem(HKEY) || 'null'); } catch (e) { return null; } })();
+const memory = (saved && Array.isArray(saved.mem) ? saved.mem : []).filter(m => m && Date.now() - m.at < 48 * 3600e3);
+function saveHouse() {
+  try {
+    const ag = {};
+    Object.keys(res).forEach(n => { const a = res[n], r = a && roomAt(a.u, a.v); if (r) ag[n] = { p: r.path, fu: (a.u - r.u) / r.w, fv: (a.v - r.v) / r.d, n: a.period, st: a.st, d: a.dwell, pose: a.sched && a.sched.pose }; });
+    const F = fam, fr = F.phase === 'tour' && roomAt(F.u, F.v);
+    localStorage.setItem(HKEY, JSON.stringify({ at: Date.now(), ag, mem: memory, fam: fr ? { p: fr.path, fu: (F.u - fr.u) / fr.w, fv: (F.v - fr.v) / fr.d, with: F.with } : null, post: house.post }));
+  } catch (e) { /* no storage: fine */ }
+}
+addEventListener('pagehide', saveHouse);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveHouse(); });
+
+// ── where the family is when you arrive: the clock picks the room (or this browser remembers it) ──
+function famFromClock(F, sm, ball) {
+  const sf = saved && saved.fam && Date.now() - saved.at < 10 * 60e3 ? saved.fam : null;
+  const n2 = Math.floor(nowS() / 120), R = seeded('family:' + n2);
+  const rooms = floor.rooms.filter(r => KITS[r.path]);
+  let room = sf ? floor.rooms.find(r => r.path === sf.p) : null;
+  if (!room) room = R() < 0.35 ? ball : rooms[Math.floor(R() * rooms.length)] || ball;
+  const p = sf && room ? at(room, sf.fu, sf.fv) : famSpot(room);
+  return { room, u: p.u, v: p.v, with: sf ? !!sf.with : R() < 0.3 };
+}
+// ── the corridor patrols: where along their round the clock says they are ──
+function patrolFromClock(m, k) {
+  if (!m.path || !m.path.length) return;
+  const j = Math.floor(nowS() / 3.2 + k * 7) % m.path.length, p = m.path[j];
+  m.u = p.u; m.v = p.v; m.i = (j + 1) % m.path.length;
+}
+
+// ── reactions: to the visitor, and to what is really going on ──
+const house = { nextChat: 0, nextFail: 30, nextPost: 0, playing: null, greeted: {}, post: saved && saved.post || null, nextSave: 0, nextSanassi: 0 };
+function houseTick(dt, sm) {
+  const t = floor.t, vis = n => seenAt[n] && t - seenAt[n].at < 0.3, idle = n => res[n] && !res[n].moving && !res[n].deliv && !res[n].whim;
+  // music starting and stopping
+  const pl = beatNow().playing === true;
+  if (house.playing === false && pl) { remember('music'); const ns = Object.keys(res).filter(vis); bubbles.push({ who: ns.includes('NORMAL') ? 'NORMAL' : pickOne(ns.length ? ns : ['NORMAL']), text: pickOne(['MUSIC! Finally!', 'Here we go!', 'Now we’re talking!']), t0: t, life: 2.6 }); }
+  house.playing = pl;
+  // two friends who are near each other have a word, about what really happened today
+  if (t > house.nextChat) {
+    house.nextChat = t + 14 + Math.random() * 12;
+    const pairs = FRIENDS.filter(([x, y]) => vis(x) && vis(y) && idle(x) && idle(y) && Math.hypot(seenAt[x].x - seenAt[y].x, seenAt[x].y - seenAt[y].y) < 150);
+    if (pairs.length) { const [x, y] = pickOne(pairs).sort(() => Math.random() - 0.5); bubbles.push({ who: x, text: memoryLine(x, y), t0: t, life: 3.4 }); bubbles.push({ who: y, text: pickOne(FRIEND_REPLIES), t0: t + 2, life: 2.4 }); }
+  }
+  // everyone keeps clear of Sanassi
+  if (t > house.nextSanassi && vis('SANASSI')) {
+    const s0 = seenAt.SANASSI, near = Object.keys(res).filter(n => n !== 'SANASSI' && vis(n) && Math.hypot(seenAt[n].x - s0.x, seenAt[n].y - s0.y) < 60);
+    if (near.length) { house.nextSanassi = t + 18; bubbles.push({ who: pickOne(near), text: pickOne(['Not today, Sanassi.', 'Keep those teeth to yourself.', 'I’m watching you, Sanassi.']), t0: t, life: 2.4 }); }
+  }
+  // a page that failed its last check: whoever works there says so
+  if (t > house.nextFail) {
+    house.nextFail = t + 70 + Math.random() * 40;
+    const bad = floor.rooms.filter(r => r.ok === false);
+    if (bad.length) { const r = pickOne(bad), ns = Object.keys(res).filter(n => vis(n) && res[n].room === r); if (ns.length) { bubbles.push({ who: pickOne(ns), text: `${r.name} failed its last check (${r.status || 'no answer'}). On it.`, t0: t, life: 3.4 }); if (vis('FRANKIE')) bubbles.push({ who: 'FRANKIE', text: 'Logged. It’s on the handover.', t0: t + 2, life: 2.4 }); } }
+  }
+  // a new blog post: Blog-Head announces it
+  if (t > house.nextPost) {
+    house.nextPost = t + 300;
+    fetch('/blog/posts.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(ps => {
+      const top = (ps || []).slice().sort((p, q) => String(q.created_at || '').localeCompare(String(p.created_at || '')))[0]; if (!top || !top.title) return;
+      if (house.post && house.post !== top.title) { bubbles.push({ who: 'BLOG-HEAD', text: `New post up: “${short(top.title, 46)}”`, t0: floor.t, life: 4 }); remember('post', 'BLOG-HEAD', null, top.title); }
+      house.post = top.title;
+    }).catch(() => {});
+  }
+  if (t > house.nextSave) { house.nextSave = t + 5; saveHouse(); }
+}
+// hovering over an agent: they notice you
+function houseHover(x, y) {
+  let best = null, bd = 1e9;
+  Object.keys(seenAt).forEach(n => { const p = seenAt[n]; if (floor.t - p.at > 0.5 || !res[n]) return; const d = Math.hypot(p.x - x, p.y - 16 * (p.s || 1) - y); if (d < bd) { bd = d; best = n; } });
+  if (!best || bd > 26 || floor.t < (house.greeted[best] || 0)) return;
+  house.greeted[best] = floor.t + 25; res[best].wave = floor.t + 1.8;
+  bubbles.push({ who: best, text: pickOne(['Oh, hello!', 'Hi there!', 'You can see me?', 'Don’t mind me, working.', 'Hello, visitor!']), t0: floor.t, life: 2.2 });
+}
+// clicking the floor: whoever is in that room comes over to see what it is
+function houseLook(x, y, sm) {
+  const v = (y - ISO.oy) / ISO.sq, u = x - ISO.ox - v * ISO.sh, r = roomAt(u, v); if (!r) return;
+  const ns = Object.keys(res).filter(n => { const a = res[n]; return a && roomAt(a.u, a.v) === r && !a.duty && !a.deliv && !a.trip && !FIXED(n); }).slice(0, 4);
+  ns.forEach((n, i) => { const a = res[n], an = i * 1.6; a.whim = { type: 'look', phase: 'go' }; a.sched = null; a.q = routeTo(a.u, a.v, r, { u: Math.max(r.u + 6, Math.min(r.u + r.w - 6, u + Math.cos(an) * 12 * sm)), v: Math.max(r.v + 6, Math.min(r.v + r.d - 6, v + Math.sin(an) * 8 * sm)) }); });
+  if (ns.length) bubbles.push({ who: ns[0], text: pickOne(['What’s that?', 'Did you hear something?', 'Ooh, what’s over there?']), t0: floor.t, life: 2.2 });
+}
+
 function drawFloor(dt) {
   hot.eggs.length = 0; sayBudget = floor.t < 6 ? 0 : 3;                   // a quiet first few seconds, then never more than three speech bubbles at once
   floor.t += dt; syncCustomAgents(); whimPartyTick(); uvTick(dt);
@@ -1800,6 +2012,7 @@ function drawFloor(dt) {
             else { const q3 = at(r, 0.1 + Math.random() * 0.8, 0.5 + Math.random() * 0.4); a.u = q3.u; a.v = q3.v; }                                                                                  // out near the door
             a.dwell = Math.random() * 8; a.step = Math.random() * 10;
           }
+          placeFromClock(a, w.name, r, sm);                                                                 // then the clock (or this browser's memory) says where they really are
           a.nextWhim = floor.t + (Math.random() < 0.6 ? Math.random() * 5 : 8 + Math.random() * 35);       // many are off doing something within seconds
           a.nextTrip = floor.t + (Math.random() < 0.5 ? Math.random() * 6 : 8 + Math.random() * 25);       // and the roamers are soon wandering to another room
         } }
@@ -1807,11 +2020,13 @@ function drawFloor(dt) {
       let moving, pose;
       if (dutyRoute(a, w.name, () => at(r, st[a.st][0], st[a.st][1]), sm, dt)) { moving = a.moving; pose = a.moving ? 'walk' : 'check'; a.famIn = false; }
       else if (KIDS.includes(w.name) && famRoute(a, w.name, sm, dt)) { moving = a.moving; pose = a.pose; }
+      else if (deliverRoute(a, w.name, r, sm, dt, () => at(r, st[a.st][0], st[a.st][1]))) { moving = a.moving; pose = a.moving ? 'walk' : 'point'; }
       else if (w.name === 'SANASSI' && sanassiHunt(a, r, sm, dt, () => at(r, st[a.st][0], st[a.st][1]))) { moving = a.moving; pose = a.moving ? 'walk' : 'check'; }
       else if (w.name === 'NORMAL' && normalStunt(a, r, sm, dt, () => at(r, st[a.st][0], st[a.st][1]))) { moving = a.moving; pose = a.moving ? 'walk' : 'dance'; }
       else if (BUDDIES[w.name] && res[BUDDIES[w.name]] && buddyRoute(a, w.name, sm, dt)) { moving = a.moving; pose = a.moving ? 'walk' : 'check'; }
       else if (whimRoute(a, w, r, sm, dt, () => at(r, st[a.st][0], st[a.st][1]), kit.stay && kit.stay.includes(w.name)) ) { moving = a.moving; pose = a.moving ? 'walk' : (a.whimPose || 'check'); }
       else if (roamRoute(a, w.name, () => at(r, st[a.st][0], st[a.st][1]), sm, dt)) { moving = a.moving; pose = a.moving ? 'walk' : a.trip.pose; }
+      else if (schedRoute(a, w.name, r, sm, dt)) { moving = a.moving; pose = a.moving ? 'walk' : a.sched.pose; }
       else if (raveRoute(a, w.name, () => at(r, st[a.st][0], st[a.st][1]), sm, dt)) { moving = a.moving; pose = a.moving ? 'walk' : 'rave'; }
       else {
         const tgt = at(r, st[a.st][0], st[a.st][1]), du = tgt.u - a.u, dvv = tgt.v - a.v, dist = Math.hypot(du, dvv), sp = 34 * sm * dt;
@@ -1835,6 +2050,7 @@ function drawFloor(dt) {
         if (w.name === 'FRANKIE' && cat && cat.phase === 'sit' && !moving) pose = 'stroke';   // stroking the tiger baby
         if (!moving && pose === 'dance') { if (musicNow()) { pose = 'rave'; if (!a.style) a.style = DANCES[Math.floor(Math.random() * DANCES.length)]; } else pose = 'check'; }   // dance stations: only when there is music
       }
+      if (!moving && a.wave > floor.t) pose = 'point';                                                   // waving at you
       const bitten = bite.victim === w.name && floor.t - bite.t0 > 0.6, hop = (a.whimHop || 0) + (bitten ? Math.abs(Math.sin((floor.t - bite.t0 - 0.6) * 9)) * 9 * sm * Math.max(0, 1 - (floor.t - bite.t0 - 0.6) / 0.8) : 0);
       const stn = st[a.st] || [], up = !moving && !a.raving && stn[4] ? stn[4] * sm : 0, nudge = up && stn[5] ? stn[5] * r.d : 0;
       Z.push({ z: a.v + 0.5 + nudge, f: () => throughWorm(a, sm, () => {
@@ -1851,6 +2067,7 @@ function drawFloor(dt) {
           fx.save(); fx.globalAlpha = 0.95; fx.strokeStyle = '#ffd34d'; fx.lineWidth = 1.4; fx.beginPath(); fx.ellipse(hx, hy, 8.5 * sm, 2.6 * sm, Math.sin(ph) * 0.18, 0, 7); fx.stroke(); fx.restore();
         }
         if (turning) fx.restore();
+        if (a.carry) { fx.save(); fx.fillStyle = '#fff'; fx.globalAlpha = 0.9; fx.fillRect(x + 4 * s, y - 24 * s, 5 * s, 6.5 * s); fx.restore(); }      // the report they are carrying
         text(shown(w.name), x, y + 9 * s, 7.5 * s, 0.65);
         if (bites.who[w.name] && bites.d === dayKey()) { fx.save(); fx.lineWidth = 1; fx.strokeRect(x + 2 * s, y - 11 * s, 5 * s, 3 * s); fx.beginPath(); fx.moveTo(x + 4.5 * s, y - 11 * s); fx.lineTo(x + 4.5 * s, y - 8 * s); fx.stroke(); fx.restore(); }     // a plaster where Sanassi got them
         if (w.name === 'SANASSI' && bites.n) text('BITES TODAY: ' + bites.n, x, y + 17 * s, 6.5 * s, 0.7);
@@ -1946,7 +2163,7 @@ function drawFloor(dt) {
       if (m.name === 'FISH') { text(jobLine('links'), x, y - 34 * sm, 8.5 * s, 0.8); if (pose === 'check') text('Through the wormhole →', x - 4, y - 46 * sm, 8 * s, 0.5, 'right'); } fx.restore(); } });
   });
 
-  raveTick(sm); partyTick(dt, sm);
+  raveTick(sm); partyTick(dt, sm); houseTick(dt, sm);
   Z.sort((p, q) => p.z - q.z).forEach(d => d.f());
   banter(s); drawEggs(s);
 }
@@ -2435,6 +2652,7 @@ const THOUGHTS_BY = { AMS: ['Hula hooping: the only exercise I enjoy.', 'Round a
 {
   const box = document.querySelector('.floor'); let card = null, cardTimer = 0;
   const close = () => { if (card) { card.remove(); card = null; } clearTimeout(cardTimer); };
+  fcv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const r = fcv.getBoundingClientRect(), kz = fcv.clientWidth / (r.width || 1); houseHover((e.clientX - r.left) * kz, (e.clientY - r.top) * kz); });
   fcv.addEventListener('click', e => {
     const r = fcv.getBoundingClientRect(), kz = fcv.clientWidth / (r.width || 1), x = (e.clientX - r.left) * kz, y = (e.clientY - r.top) * kz;      // (kz undoes the full-screen zoom)
     const mh = hot.eggs.filter(h => h.kind === '__smoke' && floor.t - h.at < 0.5 && Math.hypot(h.x - x, h.y - y) < h.r)[0];       // a smoke machine wins over anyone standing next to it
@@ -2450,7 +2668,7 @@ const THOUGHTS_BY = { AMS: ['Hula hooping: the only exercise I enjoy.', 'Round a
       if (eg && eg.kind === '__admin') { location.href = '/admin/'; return; }
       if (eg && eg.kind === '__smoke') { smoke.cur = smoke.last = eg.k; smoke.burst = floor.t + 7; smoke.emit = 0; smoke.next = Math.max(smoke.next, smoke.burst + 20 + Math.random() * 30); return; }   // that machine puffs now, and any other one stops: never two at once
       if (eg) { popEgg(eg.kind, eg.x, eg.y); return; }
-      return;
+      houseLook(x, y, SM); return;
     }
     const said = lastSaid[best], recent = said && floor.t - said.at < 120;
     const th = (THOUGHTS_BY[best] ? THOUGHTS_BY[best].concat(THOUGHTS) : THOUGHTS);
