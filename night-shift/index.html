@@ -1616,7 +1616,7 @@ function drawSmoke(r, sm, s) {
 }
 
 function drawBallroom(r, sm, s) {
-  const dim = 1 - 0.78 * mus.brk, k = laser.k * dim * (1 - uv.k), on = k > 0.01, zc = 40 * sm;      // in a break the lasers pull right back; in the UV all the lights are off
+  const dim = 1 - 0.78 * mus.brk, k = laser.k * dim * (1 - uv.k), k0 = k, on = k > 0.01, zc = 40 * sm;      // in a break the lasers pull right back; in the UV all the lights are off
   const corners = [[r.u + 4, r.v + 3], [r.u + r.w - 4, r.v + 3], [r.u + 4, r.v + r.d - 4], [r.u + r.w - 4, r.v + r.d - 4]];
   fx.save(); fx.lineCap = 'round';
   corners.forEach(c => { const q = P(c[0], c[1], zc); fx.globalAlpha = 0.7; fx.strokeRect(q[0] - 2.5 * sm, q[1] - 2 * sm, 5 * sm, 3.5 * sm); });                              // the four laser heads
@@ -1627,9 +1627,11 @@ function drawBallroom(r, sm, s) {
     fx.globalAlpha = (0.04 + 0.08 * mus.e + 0.1 * Math.min(1, mus.hit)) * k; fx.fillStyle = `rgb(${wash})`; fx.beginPath();
     [[r.u, r.v], [r.u + r.w, r.v], [r.u + r.w, r.v + r.d], [r.u, r.v + r.d]].forEach(([u, v], i) => { const q = P(u, v, 0); i ? fx.lineTo(q[0], q[1]) : fx.moveTo(q[0], q[1]); }); fx.fill();
     const cu = r.u + r.w * 0.5, cv = r.v + r.d * 0.5, E = mus.e, H = Math.min(1, mus.hit), reach = 0.5 + 0.75 * E + 0.2 * H;                 // the beams sweep faster and reach further the louder it gets, and flash on a hit
-    const mb = at(r, 0.5, 0.45), mbc = P(mb.u, mb.v, 62 * sm), bounce = Math.floor((floor.t - laser.start) / 8) % 3 === 1;          // now and then (about 8 s in every 24) every laser is aimed at the mirror ball and bounces off it onto the floor
-    corners.forEach((c, i) => {
-      const e = P(c[0], c[1], zc);
+    const lt = floor.t - laser.start, cyc = lt % 30, round = Math.floor(lt / 30);                                               // a 30 s cycle: corner lasers at the floor (10 s), off the mirror ball (8 s), then the three fans behind the booth (12 s)
+    const cornerK = Math.min(1, Math.max(0, Math.min(cyc / 0.5, (18 - cyc) / 0.5))) * (cyc < 18 ? 1 : 0), fanK = cyc >= 18 ? Math.min(1, (cyc - 18) / 0.6, (30 - cyc) / 0.6) : 0;
+    const mb = at(r, 0.5, 0.45), mbc = P(mb.u, mb.v, 62 * sm), bounce = cyc >= 10 && cyc < 18;
+    if (cornerK > 0) corners.forEach((c, i) => {
+      const e = P(c[0], c[1], zc), k = k0 * cornerK;
       for (let j = 0; j < (mode === 2 || E > 0.7 ? 4 : E < 0.3 ? 1 : 2); j++) {
         const ph = mus.ph * (0.8 + j * 0.25) + i * 1.7 + j * 2.3, q = P(cu + Math.sin(ph) * r.w * 0.32 * reach, cv + Math.cos(ph * 1.3) * r.d * 0.34 * reach, 0);
         const col = mode === 0 ? COL[0] : mode === 1 ? COL[1 + (i + j) % 2] : COL[(i + j) % COL.length];
@@ -1642,17 +1644,29 @@ function drawBallroom(r, sm, s) {
         fx.globalAlpha = (0.3 + 0.4 * H) * k; fx.beginPath(); fx.ellipse(q[0], q[1], (3 + 3 * E + 3 * H) * s, (1.5 + 1.5 * E + 1.5 * H) * s, 0, 0, 7); fx.fill();
       }
     });
-    { // Lloyd's fan projector on the floor by the stage: a fan of thin beams sweeping with the bars, locking into a turning cone that flashes on the kick
-      const fp = at(r, 0.3, 0.99), e0 = P(fp.u, fp.v, 34 * sm), ph = beatPhase(), kick = Math.exp(-((ph % 1) * 6)), lock = Math.floor((floor.t - laser.start) / 8) % 2 ? 1 : 0;
-      const N = 9, len = Math.min(r.w, r.d) * 0.85;
-      fx.save(); fx.strokeStyle = '#7df0ff'; fx.lineCap = 'round';
-      fx.globalAlpha = 0.9; fx.strokeRect(e0[0] - 4 * sm, e0[1] - 3 * sm, 8 * sm, 5 * sm); fx.beginPath(); fx.moveTo(e0[0], e0[1] - 3 * sm); fx.lineTo(e0[0], e0[1] - 7 * sm); fx.stroke();   // on a bracket on the back wall
-      for (let i = 0; i < N; i++) {
-        const u = i / (N - 1) - 0.5, fan = Math.PI / 2 + u * 1.7 + Math.sin(ph * Math.PI * 0.5) * 0.5, cone = Math.PI / 2 + Math.sin(i / N * Math.PI * 2 + floor.t * 1.6) * 0.42;   // pointing down into the room
-        const a2 = fan + (cone - fan) * lock, br = (0.45 + 0.55 * kick * (lock ? 1 : 0.4)) * k;
-        for (const [f0, f1, al] of [[0, 0.3, 1], [0.3, 0.65, 0.55], [0.65, 1, 0.2]]) { fx.globalAlpha = al * br; fx.lineWidth = 1; fx.beginPath(); fx.moveTo(e0[0] + Math.cos(a2) * len * f0, e0[1] + Math.sin(a2) * len * f0); fx.lineTo(e0[0] + Math.cos(a2) * len * f1, e0[1] + Math.sin(a2) * len * f1); fx.stroke(); }
+    if (fanK > 0) { // three fan projectors on the wall behind the DJ booth: each its own colour, sweeping with the bars and locking into a turning cone on
+      // the kick; every other turn they make a vortex tunnel instead (spinning spokes and rings rushing outwards)
+      const ph = beatPhase(), kick = Math.exp(-((ph % 1) * 6)), vortex = round % 2 === 1, kk = k * fanK, lock = (cyc - 18) > 6 ? 1 : 0;
+      const PAL = ['#36c9ff', '#ff48e0', '#37ff7a', '#ffe23b', '#ff2a2a'], cols = [0, 1, 2].map(j => PAL[(round + j * 2) % PAL.length]);
+      const heads = [0.4, 0.52, 0.64].map(fv => P(at(r, 0.99, fv).u, at(r, 0.99, fv).v, 30 * sm)), len = Math.min(r.w, r.d) * 0.75, N = 8;
+      fx.save(); fx.lineCap = 'round'; fx.lineWidth = 1;
+      heads.forEach((e0, hi) => {
+        fx.strokeStyle = '#fff'; fx.globalAlpha = 0.9; fx.strokeRect(e0[0] - 4 * sm, e0[1] - 3 * sm, 8 * sm, 5 * sm);          // the head, on the wall
+        fx.strokeStyle = cols[hi]; fx.fillStyle = cols[hi];
+        for (let i2 = 0; i2 < N; i2++) {
+          let a2, L2 = len;
+          if (vortex) { a2 = i2 / N * Math.PI * 2 + floor.t * (2.2 + hi * 0.4) * (hi % 2 ? -1 : 1); L2 = len * (0.35 + 0.25 * Math.sin(floor.t * 3 + i2)); }   // spinning spokes
+          else { const u = i2 / (N - 1) - 0.5, fan = Math.PI * 0.86 + u * 1.5 + Math.sin(ph * Math.PI * 0.5 + hi) * 0.45, cone = Math.PI * 0.86 + Math.sin(i2 / N * Math.PI * 2 + floor.t * 1.6 + hi) * 0.4; a2 = fan + (cone - fan) * lock; }
+          const br = (0.45 + 0.55 * kick * (lock || vortex ? 1 : 0.4)) * kk;
+          for (const [f0, f1, al] of [[0, 0.3, 1], [0.3, 0.65, 0.55], [0.65, 1, 0.2]]) { fx.globalAlpha = al * br; fx.beginPath(); fx.moveTo(e0[0] + Math.cos(a2) * L2 * f0, e0[1] + Math.sin(a2) * L2 * f0); fx.lineTo(e0[0] + Math.cos(a2) * L2 * f1, e0[1] + Math.sin(a2) * L2 * f1); fx.stroke(); }
+        }
+        fx.globalAlpha = kk; fx.beginPath(); fx.arc(e0[0], e0[1] - 0.5 * sm, (1.6 + kick * 1.2) * sm, 0, 7); fx.fill();
+      });
+      if (vortex) {                                                                                                // the tunnel: rings rushing out from the middle head, one colour each, spinning
+        const c0 = heads[1];
+        for (let n = 0; n < 9; n++) { const z = ((n / 9 + floor.t * 0.45) % 1), rr = z * len * 0.9; fx.strokeStyle = cols[n % 3]; fx.globalAlpha = (1 - z) * 0.8 * kk; fx.lineWidth = 1 + z * 1.5; fx.beginPath(); fx.ellipse(c0[0], c0[1], rr, rr * 0.55, floor.t * 0.8 + n, 0, Math.PI * 2); fx.stroke(); }
       }
-      fx.globalAlpha = k; fx.fillStyle = '#e8fdff'; fx.beginPath(); fx.arc(e0[0], e0[1] - 1 * sm, (1.6 + kick * 1.2) * sm, 0, 7); fx.fill(); fx.restore();
+      fx.restore();
     }
     const b = mb, bc = mbc;                                                                                                               // the mirror ball throws its beams down
     fx.strokeStyle = '#fff'; fx.fillStyle = '#fff'; fx.lineWidth = 1;

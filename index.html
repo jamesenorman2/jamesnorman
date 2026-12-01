@@ -2403,7 +2403,7 @@ addEventListener('popstate', () => {
 });
 // arriving from another page's play button: open that page over the player, ready to play
 let autoPlayOk = false;                                       // music only starts by itself when somebody pressed the play button on another page, never on a reload or a plain visit
-{ const qs = new URLSearchParams(location.search), then = qs.get('then'); autoPlayOk = qs.get('play') === '1' || qs.get('resume') === '1';   // play=1: play was pressed on another page; resume=1: the page was refreshed while music was playing
+{ const qs = new URLSearchParams(location.search), then = qs.get('then'); autoPlayOk = qs.get('play') === '1';   // play=1: play was pressed on another page. A refresh never starts music by itself.
   if (then && /^\/[^/]/.test(then) && !/^\/admin/.test(then)) { window.history.replaceState(null, '', '/'); openShell(then); document.body.classList.add('needs-tap'); } }
 
 /* ─── Casting to a TV ───
