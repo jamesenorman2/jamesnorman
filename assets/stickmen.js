@@ -77,7 +77,7 @@
         { key: 'look', when: 'Looking for the cat', lines: ['Where’s my tiger baby?'] },
         { key: 'found', when: 'The cat arrives', lines: ['There’s my tiger baby!'] }
       ] },
-    { id: 'family', agent: 'WIFEO', name: 'The Family (Agent Wifeo, the kids and the cats)', does: 'A main player, on the front screen every few minutes (and on the agents page all the time). Agent Wifeo strolls on looking for James because she wants kisses, with Frankie, Jack Man, baby Oatie Man, Aragon and Tiger Baby trotting along behind her. The little ones ask where Daddy is, and Daddy (Agent Normal, the DJ, with his headphones) hurries on and says he loves them all, with a flurry of hearts. Then they all do some funny dancing together before they go. Not tied to the roster: she turns up whoever is due.',
+    { id: 'family', agent: 'WIFEO', name: 'The Family (Agent Wifeo, the kids and the cats)', does: 'A main player, on the front screen every few minutes (and on the agents page all the time). A crew walk, about 20 seconds: Agent Wifeo walks on in shades with Frankie, Jack Man, baby Oatie Man, Aragon and Tiger Baby, all in step. A little one asks where Daddy is, Daddy (Agent Normal) hurries on, gets a quick hug and says he loves them all, then the whole crew does a short dance together, perfectly in time, and they all walk off. Not tied to the roster: she turns up whoever is due.',
       slots: [
         { key: 'find', when: 'Wifeo comes on', lines: ['Has anybody seen James? I want kisses!'] },
         { key: 'kisses', when: 'Blowing kisses', lines: ['Mwah! Mwah! Kisses for everyone!', 'Kisses! Come on, James! KISSES!'] },
@@ -95,6 +95,60 @@
         { key: 'stab', when: 'The long stabbing bit', lines: ['Stab. Stab. Stab. Stab.'] },
         { key: 'shout', when: 'He leaps up and shouts', lines: ['SEVEN MORE.'] },
         { key: 'climb', when: 'Climbing the building', lines: ['Seven more floors!'] }
+      ] },
+    // ── The stage acts (assets/acts.js), picked by James's vote in December 2026 ──
+    { id: 'torch', agent: 'LLOYD', name: 'The Follow-Spot', does: 'Wheels on a huge follow-spot and sweeps the beam along the bottom of the screen, a new mark on every beat. Then he swings it round, shines it straight in his own eyes and staggers off blind.',
+      slots: [{ key: 'say', when: 'Blinded by his own lamp', lines: ['Who turned the sun on?', 'My eyes! My beautiful eyes!', 'Found the peak. And the sun.'] }] },
+    { id: 'smoke', agent: 'LLOYD', name: 'Smoke Machine Mishap', does: 'Puts a tiny smoke machine down and switches it on. It fills the whole strip. When the smoke clears, only his trainers are left, tapping on the beat, and then they walk off on their own.',
+      slots: [{ key: 'say', when: 'The trainers, once the smoke clears', lines: ['Bit much?', 'Is it meant to do that?', 'Lloyd out.'] }] },
+    { id: 'frisbee', agent: 'OLD SCHOOL', name: 'Vinyl Frisbee', does: 'Pulls a record from his crate, blows the dust off, spins it on one finger and throws it off the screen. It boomerangs back and knocks his cap off.',
+      slots: [{ key: 'say', when: 'After it knocks his cap off', lines: ['Mint condition. Was.', 'Rare pressing. Rarer now.', 'Still sounds better than streaming.'] }] },
+    { id: 'bush', agent: 'GCHQ', name: 'Spy in a Bush', does: 'A bush shuffles across the strip in time with the music and freezes dead still twice, with binoculars poking out of the top.',
+      slots: [{ key: 'say', when: 'The second time the bush stops', lines: ['Threat level: groovy.', 'Nothing to see here. I am a bush.', 'Target is dancing. Repeat: dancing.'] }] },
+    { id: 'morse', agent: 'GCHQ', name: 'Morse Code', does: 'Sits at a little Morse key and taps out a message on the beat. The dots and dashes show above the key and the letters spell out underneath, one every two beats.',
+      slots: [
+        { key: 'msg', when: 'The message he taps out (letters, numbers and spaces only, up to 14)', lines: ['NICE TUNE', 'MORE BASS', 'TURN IT UP', 'SEND SNACKS'] },
+        { key: 'over', when: 'When he has finished', lines: ['Over.', 'Over and out.'] }
+      ] },
+    { id: 'scaffold', agent: 'ENGINEER', name: 'Bodge Job', does: 'Hard hat on, builds a five-lift scaffold one lift per beat (CLANK), climbs it, tightens one bolt at the top, jumps off and gives a thumbs up. The scaffold folds flat behind him.',
+      slots: [{ key: 'say', when: 'Thumbs up, just before it collapses', lines: ['Built to spec.', 'Signed off.', 'That’ll hold.'] }] },
+    { id: 'snooze', agent: 'BORING', name: 'Asleep on His Feet', does: 'Stands perfectly still in his tie while Zzz float up. The next drop in the music wakes him with a jump, he falls flat on his back, gets up and explains himself.',
+      slots: [{ key: 'say', when: 'Getting up again', lines: ['I was reading the guidance.', 'Just resting my eyes.', 'I’m awake. Totally awake.'] }] },
+    { id: 'bar', agent: 'HARRY', name: 'Bar Slide', does: 'Shakes a cocktail, then slides it along a line drawn from the real waveform of the track, like a bar counter. It catches on the first big peak and goes everywhere.',
+      slots: [{ key: 'say', when: 'After the spill', lines: ['That one is on the house.', 'Who put a hill on my bar?', 'Shaken, not stirred. Mostly spilled.'] }] },
+    { id: 'tape', agent: 'MR. PARTICULAR', name: 'The Inspection', does: 'Walks up to a little stick man with a clipboard, measures him with a tape measure, bends down to look at his (untied) shoelaces, writes three notes and reads out the last one.',
+      slots: [
+        { key: 'n1', when: 'First note on the clipboard', lines: ['Height: acceptable', 'Posture: noted', 'Shirt: tucked'] },
+        { key: 'n2', when: 'Second note', lines: ['Smile: borderline', 'Eye contact: limited', 'Dance moves: pending'] },
+        { key: 'say', when: 'The last note, read out', lines: ['Shoelaces: non-compliant.', 'Shoelaces: a hazard.', 'Laces: see me after.'] }
+      ] },
+    { id: 'bouncers', agent: 'MR. PARTICULAR', name: 'The Bouncer Two-Step (with Codpiece)', does: 'Mr. Particular and Codpiece stand side by side in shades, arms folded, nodding on the beat. The nodding turns into a fully synchronised routine. They stop dead when they notice you.',
+      slots: [{ key: 'say', when: 'When they stop', lines: ['We weren’t dancing.', 'Didn’t see anything.', 'Nobody saw that.'] }] },
+    { id: 'clicker', agent: 'SNOOPY', name: 'The Clicker', does: 'Counts with a hand tally counter, once a beat, then twice, then four and eight times a beat. The counter starts smoking and shows ERR.',
+      slots: [{ key: 'say', when: 'Once it is smoking', lines: ['That’s a lot of visitors.', 'I’ve lost count.', 'Need a bigger counter.'] }] },
+    { id: 'surf', agent: 'MONKEY MONKEY', name: 'Waveform Surfer', does: 'Surfs along the crest of the real waveform of the track as it plays, tail and all, and wipes out on the biggest wave.',
+      slots: [
+        { key: 'ride', when: 'While he is riding', lines: ['Cowabunga!', 'Surf’s up!', 'Check the swell on this!'] },
+        { key: 'wipe', when: 'After the wipeout', lines: ['Gnarly patrol.', 'Totally meant that.', 'Page down. Me too.'] }
+      ] },
+    { id: 'spinner', agent: 'FISH FISH', name: 'Loading Spinner Rage', does: 'Carries on a loading spinner that will not stop. Shakes it, taps it on the beat, blows on it, then throws it off the screen.',
+      slots: [{ key: 'say', when: 'Before he throws it', lines: ['Three seconds. THREE.', 'Still loading?!', 'Buffering. Unacceptable.'] }] },
+    { id: 'fishing', agent: 'FISH', name: 'Gone Fishing', does: 'Casts a line down into the waveform, waits while the float bobs on the beat, gets a bite, and reels in an old boot with 404 painted on it.',
+      slots: [{ key: 'say', when: 'Holding up the boot', lines: ['Dead link. Again.', '404. Not found. Found.', 'Catch of the day.'] }] },
+    { id: 'chart', agent: 'ABNORMAL', name: 'Upside-Down Chart', does: 'Holds up a chart of plays going straight up and celebrates. An arm from the side of the screen points. He turns it the right way up. It goes down. He goes quiet.',
+      slots: [
+        { key: 'cheer', when: 'Celebrating', lines: ['Up and up!', 'Record numbers!', 'Look at that climb!'] },
+        { key: 'say', when: 'After he turns it round', lines: ['Still counts.', 'Hm.', 'Let’s call it steady.'] }
+      ] },
+    { id: 'airhorn', agent: 'NORMAL', name: 'Pull Up!', does: 'Walks on with his decks in his hands (they never leave them), does a rewind on one platter, shouts, and blasts an air horn three times on the beat.',
+      slots: [
+        { key: 'shout', when: 'After the rewind', lines: ['PULL UP!', 'Rewind!', 'Run that back!'] },
+        { key: 'after', when: 'After the air horn', lines: ['Selecta!', 'From the top!', 'Big tune!'] }
+      ] },
+    { id: 'hoover', agent: 'WIFEO', name: 'Mum Tidies Up', does: 'Agent Wifeo hoovers her way across the whole strip: dust off the records, bits of smoke, broken vinyl and anything Harry left behind. Still looking for James.',
+      slots: [
+        { key: 'say', when: 'Coming on', lines: ['Who made this mess?', 'Look at the state of this.'] },
+        { key: 'look', when: 'Halfway across', lines: ['James? JAMES? Kisses!', 'Has anyone seen James?'] }
       ] },
     { id: 'corner', name: 'The little stick man in the corner', does: 'The small white stick man at the bottom left of the screen. Click him and one of the others above (or one of your own below) comes on at random. He doesn’t say anything himself.', slots: [] }
   ];
