@@ -1,6 +1,7 @@
 /* The stage acts: short daft routines the agents do on the front page, in the strip just above the seek waveform.
-   James picked these by vote (December 2026). Each act belongs to one agent, so on its own it only comes on while that
-   agent is due on the main page (see the roster in stickmen.js); the little stick man in the corner can call any of them.
+   James picked these by vote (December 2026, two rounds). Each act belongs to one agent. While music plays, a random act
+   comes on every two to four minutes (the agent due on the main page gets a slightly better chance); the little stick
+   man in the corner can call any of them.
    What they say lives in stickmen.js (DEFAULTS), so it can be changed on the admin page like the others.
 
    The homepage hands this file what it needs through window.JN_host (music, the beat, whether another routine is on).
@@ -545,6 +546,449 @@
       return { L, T, names: [['WIFEO', x]], say, done: x > W + 70 };
     } };
 
+  // ══ Round 2 (voted December 2026): sillier, in keeping with the house ══════════════════
+  // a cat, side on: body, head and ears, four trotting legs and a tail (tiger stripes for Tiger Baby)
+  function catD(x, g, f, step, sc, o = {}) {
+    const s = sc, q = S(step), q2 = S(step + PI), bx = x, by = g - 9 * s;
+    let d = `M${P(bx - 9 * s * f, by)}Q${P(bx, by - 3 * s)} ${P(bx + 7 * s * f, by)}`;
+    d += `M${P(bx - 8 * s * f, by + 1 * s)}Q${P(bx, by + 4 * s)} ${P(bx + 7 * s * f, by + 1.5 * s)}`;
+    const hx = bx + 10 * s * f, hy = by - 3.5 * s;
+    d += circ(hx, hy, 3.4 * s) + `M${P(hx - 2.6 * s, hy - 2 * s)}l${n1(0.6 * s)} ${n1(-3 * s)}l${n1(1.6 * s)} ${n1(2 * s)}M${P(hx + 2.6 * s, hy - 2 * s)}l${n1(-0.6 * s)} ${n1(-3 * s)}l${n1(-1.6 * s)} ${n1(2 * s)}`;
+    for (const [lx, ph] of [[-7, q], [-4.5, q2], [3.5, q2], [6, q]]) d += `M${P(bx + lx * s * f, by + 2 * s)}L${P(bx + (lx + ph * 2.5) * s * f, g)}`;
+    d += `M${P(bx - 9 * s * f, by)}q${n1(-6 * s * f)} ${n1(-2 * s)} ${n1(-7 * s * f)} ${n1(-9 * s + S(step * 0.5) * 2 * s)}`;
+    if (o.tiger) for (let i = 0; i < 4; i++) d += `M${P(bx + (-5 + i * 3.2) * s * f, by - 1.2 * s)}l${n1(0.6 * s * f)} ${n1(3 * s)}`;
+    return d;
+  }
+  const redShorts = (hx, hy) => `M${P(hx - 4.2, hy - 1)}L${P(hx + 4.2, hy - 1)}L${P(hx + 4.8, hy + 6)}L${P(hx + 0.6, hy + 6)}L${P(hx, hy + 3)}L${P(hx - 0.6, hy + 6)}L${P(hx - 4.8, hy + 6)}Z`;
+  const tash = m => { const [x, y] = m.head; return `M${P(x - 3.4, y + 2)}q1.7 -1.6 3.4 0q1.7 -1.6 3.4 0`; };
+  const flames = (x0, x1, y, k, t) => { let d = ''; const n = Math.max(3, Math.round((x1 - x0) / 5)); for (let i = 0; i < n; i++) { const fx = x0 + (i + 0.5) * (x1 - x0) / n, hgt = k * (9 + 7 * abs(S(t * 11 + i * 1.7))); d += `M${P(fx - 3, y)}Q${P(fx - 2, y - hgt * 0.6)} ${P(fx + S(t * 9 + i) * 1.5, y - hgt)}Q${P(fx + 2, y - hgt * 0.6)} ${P(fx + 3, y)}Z`; } return d; };
+  let mouse = null;
+  addEventListener('pointermove', e => { mouse = [e.clientX, e.clientY]; }, { passive: true });
+
+  // NORMAL: his decks catch fire. He keeps mixing, calm as anything. Lloyd foams him.
+  ACTS.fire = { agent: 'NORMAL', init: k => ({ x0: spot(k.W, 0.4, 60, 200), foam: Array.from({ length: 26 }, () => [(Math.random() - 0.5) * 30, -Math.random() * 44, 4 + Math.random() * 6]) }),
+    frame(t, k, s) {
+      const L = [], T = [], x0 = s.x0; let x = x0, o = {}, say = null;
+      if (t < 2.2) { x = lerp(-60, x0, t / 2.2); Object.assign(o, walk(t * 9)); }
+      else if (t > 11) { x = x0 + (t - 11) * 55; Object.assign(o, walk((t - 11) * 6)); }
+      const dx = x + 13, dy = G - 23;
+      o.HL = [dx - 12, dy + 2]; o.HR = t > 2.4 && t < 9 ? [dx + 7 + C(t * 6) * 2.5, dy - 3 + S(t * 6)] : [dx + 12, dy + 2];
+      const m = man({ x, ...o });
+      const fk = t < 3.4 ? 0 : t < 5 ? (t - 3.4) / 1.6 : t < 7.8 ? 1 : max(0, 1 - (t - 7.8) / 1.2);
+      const foamK = clamp((t - 7.6) / 1.6, 0, 1);
+      L.push({ d: m.d });
+      L.push({ d: `M${P(dx - 15, dy - 3)}h30v6h-30z` + `M${P(dx - 12, dy - 3)}a5 1.7 0 1 0 10 0a5 1.7 0 1 0 -10 0M${P(dx + 2, dy - 3)}a5 1.7 0 1 0 10 0a5 1.7 0 1 0 -10 0`, w: 1.3 });
+      if (fk > 0) L.push({ d: flames(dx - 14, dx + 14, dy - 3, fk, t), s: '#ffd23f', f: '#ff7a1a', w: 1 });
+      if (fk > 0.3 && t < 7) T.push({ t: 'WHOOMPH', x: dx, y: dy - 30, s: 9, c: '#ffb347', o: t < 5 ? 1 : 0.5 });
+      if (t > 5.2 && t < 7.2) say = sayAt(m, k.line('say'));
+      // Lloyd and his extinguisher
+      if (t > 6.2) {
+        const lx = t < 7.4 ? lerp(k.W + 40, x0 + 64, (t - 6.2) / 1.2) : t < 11 ? x0 + 64 : x0 + 64 + (t - 11) * 70;
+        const lo = t < 7.4 || t > 11 ? walk(t * 11) : {}; const lm = man({ x: lx, f: -1, ...lo, HL: [lx - 9, G - 24], HR: [lx - 6, G - 20] });
+        L.push({ d: lm.d + `M${P(lx - 12, G - 17)}h6v-11h-6zM${P(lx - 9, G - 28)}v-2M${P(lx - 12, G - 26)}q-6 0 -8 4`, w: 1.3 });
+        L.push({ d: `M${P(lx - 12, G - 17)}h6v-11h-6z`, s: 'none', f: '#e11d2e' });
+        if (t > 7.4 && t < 9.4) { let sd = ''; for (let i = 0; i < 10; i++) { const u = ((t * 3 + i / 10) % 1); sd += circ(lerp(lx - 20, x + 4, u), lerp(G - 22, G - 22 - S(u * PI) * 10, u), 2 + u * 4); } L.push({ d: sd, s: '#cfd6df', f: '#f4f7fa', w: 0.8 }); T.push({ t: 'FWOOSH', x: (lx + x) / 2, y: G - 50, s: 10, w: 700 }); }
+        if (t > 9.4 && t < 11) T.push({ t: k.line('lloyd'), x: lx, y: lm.top - 8, s: 8, o: 0.85 });
+        T.push({ t: SM().shown('LLOYD'), x: lx, y: G + 14, s: 7, o: 0.55 });
+      }
+      if (foamK > 0) { let fd = ''; for (const p of s.foam) fd += circ(x + p[0] * 0.8, G - 4 + p[1] * foamK, p[2] * foamK); L.push({ d: fd, s: '#cfd6df', f: '#f4f7fa', w: 0.8 }); }
+      return { L, T, names: [['NORMAL', x]], say, done: t > 11 && x > k.W + 60 };
+    } };
+
+  // HARRY: back in a fake moustache with a mop to clean up the evidence. Slips. Slides across the whole screen on his back.
+  ACTS.return = { agent: 'HARRY', init: k => ({ x0: spot(k.W, 0.25, 70, 200) }),
+    frame(t, k, s) {
+      const L = [], T = [], x0 = s.x0, pud = x0 + 26; let x = x0, o = {}, say = null, tf = '', mop;
+      if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); }
+      const sl = t - 5.4;                                                                          // slipping, then sliding off on his back
+      if (t >= 2.2 && t < 5.4) { const q = S(t * 5); o.HR = [x0 + 10 + q * 5, G - 22]; o.HL = [x0 + 6 + q * 5, G - 15]; if (t > 2.6 && t < 5) say = 1; }
+      let lie = 0;
+      if (sl >= 0) { x = x0 + 22 + (sl > 0.4 ? (sl - 0.4) * 230 : sl * 30); lie = ease(sl / 0.4); o.hl = [-9, -6]; o.hr = [9, -6]; o.edl = -1; o.edr = 1; tf = `rotate(${n1(-90 * lie)} ${n1(x)} ${n1(G - 3)})`; }
+      const m = man({ x, ...o });
+      L.push({ d: `M${P(pud - 9, G)}a10 2 0 1 0 20 0a10 2 0 1 0 -20 0`, s: 'none', f: '#6b4422', o: sl > 0 ? 0.6 : max(0.25, 1 - (t - 2.2) / 6) });
+      L.push({ d: m.d + tash(m), tf });
+      if (t < 5.4) { const h = t < 2.2 ? [m.hR[0], m.hR[1]] : o.HR; mop = `M${P(h[0] - 3, h[1] - 8)}L${P(h[0] + 8, G - 2)}M${P(h[0] + 4, G)}l2 -3l2 3l2 -3l2 3`; }
+      else { const u = sl; mop = `M${P(x0 + 14, G - 30 - 60 * u + 120 * u * u)}l14 6`; if (G - 30 - 60 * u + 120 * u * u > G) mop = `M${P(x0 + 10, G)}l18 0`; }
+      L.push({ d: mop, w: 1.3 });
+      if (sl > 0.2 && sl < 2.4) T.push({ t: 'WHOOOAAA', x: x - 30, y: G - 20, s: 9, w: 600 });
+      return { L, T, names: [['HARRY', x]], say: say ? sayAt(m, k.line('say')) : null, done: sl > 0 && x > k.W + 60 };
+    } };
+
+  // WIFEO: spots Agent Normal and runs at him in slow motion. He hops out of the way. She hugs the little stick man instead.
+  ACTS.baywatch = { agent: 'WIFEO', init: k => { const xN = clamp(k.W * 0.62, 180, k.W - 90); return { xN, xL: xN + 40 }; },
+    frame(t, k, s) {
+      const L = [], T = [], h = host(), xN = s.xN, xL = s.xL; let say = null;
+      const arrive = 8.6, wx = t < arrive ? lerp(-40, xL - 16, ease(t / arrive * 0.9 + 0.1 * (t / arrive))) : xL - 16;
+      const running = t < arrive, step = t * 3.2, hop = running ? abs(S(t * 1.6)) * 7 : 0;
+      const fw = h.famFig(wx, G, 1, step, { walking: running, dress: 1, hair: 1, hop, arms: running ? 'up' : 'kiss', t });
+      L.push({ d: fw.d });
+      if (running && t > 1) for (let i = 0; i < 4; i++) { const ph = (t * 0.7 + i / 4) % 1; T.push({ t: '♥', x: wx - 12 - ph * 40, y: fw.top + 6 - ph * 18, s: 10, o: 1 - ph, c: '#ff6fa8' }); }
+      if (running) T.push({ t: 'slow motion', x: k.W / 2, y: 26, s: 7, o: 0.45 });
+      // Agent Normal: waits, sees her coming, hops clean over her head
+      const dodge = t > 6.9 && t < 8.1 ? S((t - 6.9) / 1.2 * PI) : 0;
+      const shrug = t > 9.4 && t < 12;
+      const nx = t > 12 ? xN - (t - 12) * 60 : xN;
+      const nm = man({ x: nx, f: -1, hop: dodge * 40, ...(dodge ? { fl: [-3, -5], fr: [3, -5], hl: [-8, -8], hr: [8, -8] } : shrug ? { hl: [-8, 4], hr: [8, 4], edl: -1, edr: 1 } : t > 12 ? walk((t - 12) * 9) : {}) });
+      L.push({ d: nm.d });
+      // the little man, who is very surprised to be hugged
+      const lm = man({ x: xL, sc: 0.6, f: -1, ...(t > arrive && t < 12 ? { hl: [-6, -2], hr: [6, -2] } : {}) });
+      L.push({ d: lm.d });
+      if (t > arrive && t < arrive + 3) for (let i = 0; i < 5; i++) { const ph = ((t - arrive) * 0.6 + i / 5) % 1; T.push({ t: '♥', x: xL - 8 + S(i * 2.1) * 14, y: fw.top - ph * 26, s: 9 + i, o: 1 - ph, c: '#ff6fa8' }); }
+      if (t > arrive + 0.9 && t < arrive + 3.2) say = [k.line('say'), wx, fw.top - 6];
+      return { L, T, names: [['WIFEO', wx], ['NORMAL', nx]], say, done: t > 14.5 };
+    } };
+
+  // OATIE MAN: crawls on, climbs onto Daddy's decks and drops the bass. BOOM. His nappy falls off.
+  ACTS.babydrop = { agent: 'OATIE MAN', init: k => ({ xd: spot(k.W, 0.45, 90, 140) }),
+    frame(t, k, s) {
+      const L = [], T = [], h = host(), xd = s.xd, top = G - 18, b = k.beat; let say = null, bx, by = G, d = '';
+      L.push({ d: `M${P(xd - 18, top)}h36M${P(xd - 15, top)}V${G}M${P(xd + 15, top)}V${G}` + `M${P(xd - 15, top - 1)}h30v-4h-30z` + `M${P(xd - 12, top - 5)}a4.5 1.5 0 1 0 9 0a4.5 1.5 0 1 0 -9 0M${P(xd + 3, top - 5)}a4.5 1.5 0 1 0 9 0a4.5 1.5 0 1 0 -9 0`, w: 1.3 });
+      const nappy = (x, y) => `M${P(x - 3.4, y - 1)}h6.8l-3.4 5z`;
+      let nappyAt = null;
+      if (t < 3) {                                                                               // crawling on
+        bx = lerp(-30, xd - 20, t / 3); const ph = t * 10;
+        const hip = [bx - 5, G - 7], sh = [bx + 4, G - 8], hd = [bx + 9, G - 11];
+        d = circ(hd[0], hd[1], 3.8) + `M${P(...hip)}L${P(...sh)}` + `M${P(...sh)}L${P(sh[0] + 2 + S(ph) * 2, G)}M${P(...sh)}L${P(sh[0] - 1 - S(ph) * 2, G)}` + `M${P(...hip)}L${P(hip[0] + S(ph) * 2, G - 1)}L${P(hip[0] - 5, G - 1)}M${P(...hip)}L${P(hip[0] - S(ph) * 2, G - 1)}L${P(hip[0] - 6, G - 2)}`;
+        nappyAt = [hip[0], hip[1] - 1];
+      } else {
+        const up = ease(seg(t, 3, 3.8)); bx = lerp(xd - 20, xd, up); by = lerp(G, top - 5, up) - S(up * PI) * 10;
+        const bob = t > 5 ? abs(S((t - 5) / b * PI)) * 3 : 0, slam = t > 4.4 && t < 5.1;
+        const f = h.famFig(bx, by, 0.52, 0, { baby: 1, idle: t > 5, t, hop: bob, arms: t > 4 && t < 4.4 ? 'up' : 'swing' });
+        d = f.d; if (slam) d += `M${P(bx, by - 15)}L${P(bx + 7, by - 8)}`;
+        nappyAt = [bx, by - 9];
+        if (t > 4.5 && t < 6.6) say = [k.line('say'), bx, f.top - 6];
+      }
+      L.push({ d });
+      // the drop: a shockwave out of the decks, and the nappy goes
+      if (t > 5 && t < 7) { const u = (t - 5) / 2; for (let i = 0; i < 3; i++) { const r = (u + i * 0.15) * 160; L.push({ d: circ(xd, top - 4, r), s: '#33e6ff', w: 1.4, o: max(0, 1 - u - i * 0.2) }); } T.push({ t: 'BOOM', x: xd, y: top - 50, s: 18 * (1 + (1 - min(1, (t - 5) * 3)) * 0.5), w: 800, c: '#33e6ff', o: 1 - u }); }
+      if (t < 6.2) L.push({ d: nappy(...nappyAt), s: '#fff', f: '#f4f7fa', w: 1 });
+      else { const u = t - 6.2, ny = min(G - 4, nappyAt[1] + 90 * u * u - 20 * u); L.push({ d: nappy(nappyAt[0] - 14 * u, ny), s: '#fff', f: '#f4f7fa', w: 1 }); if (u < 1) T.push({ t: 'oops', x: nappyAt[0] - 16, y: nappyAt[1] - 8, s: 7, o: 0.6 }); }
+      return { L, T, names: [['OATIE MAN', bx]], say, done: t > 10 };
+    } };
+
+  // FRANKIE: rides Tiger Baby across the strip like a bucking bronco, waving his saucepan.
+  ACTS.rodeo = { agent: 'FRANKIE', init: k => ({ cross: clamp(k.W / 110, 6, 11) }),
+    frame(t, k, s) {
+      const L = [], T = [], h = host(), W = k.W, sc = 2.4;
+      const cx = -60 + (W + 120) * t / s.cross, buck = S(t * 8) * 16, hop = abs(S(t * 8)) * 8, g = G - hop;
+      const tf = `rotate(${n1(buck)} ${n1(cx)} ${n1(g - 10)})`;
+      const back = [cx - 2, g - 9 * sc - 3];
+      const fr = h.famFig(back[0], back[1] + 14, 0.72, 0, { tuft: 1, arms: 'up' });
+      const pan = `M${P(back[0] - 8, back[1] - 34)}a5 2 0 1 0 10 0a5 2 0 1 0 -10 0M${P(back[0] - 3, back[1] - 34)}l-9 -3`;
+      L.push({ d: catD(cx, g, 1, t * 14, sc, { tiger: 1 }), tf, w: 1.6 });
+      L.push({ d: fr.d + pan, tf });
+      if (t > 1 && t < 3.6) T.push({ t: k.line('say'), x: clamp(cx, 90, W - 90), y: back[1] - 50, s: 9, w: 600 });
+      if (Math.floor(t * 2) % 3 === 0) T.push({ t: 'yee-haw', x: cx - 30, y: g - 50, s: 7, o: 0.6 });
+      return { L, T, names: [['FRANKIE', cx - 34], ['TIGER BABY', cx + 34]], say: null, done: cx > W + 60 };
+    } };
+
+  // GCHQ: a cardboard box creeps across. It freezes when the music "stops", with a red "!" over it.
+  ACTS.box = { agent: 'GCHQ', init: () => ({}),
+    frame(t, k) {
+      const L = [], T = [], b = k.beat, W = k.W;
+      const mv = [[0, 3.5], [5.5, 8], [10, 12.5]], total = 8.5; let m = 0, moving = false;
+      for (const [a, z] of mv) { if (t > a) m += min(t, z) - a; if (t >= a && t < z) moving = true; }
+      const steps = m / b, me = (Math.floor(steps) + ease((steps % 1) * 1.6)) * b, bx = -40 + (W + 80) * me / total, lift = moving ? 2 : 0;
+      const gy = G - lift;
+      L.push({ d: `M${P(bx - 14, gy)}V${n1(gy - 20)}H${n1(bx + 14)}V${n1(gy)}Z`, s: '#c9a36b', f: '#6e5230', w: 1.3 });
+      L.push({ d: `M${P(bx - 14, gy - 20)}l-4 -5M${P(bx + 14, gy - 20)}l4 -5M${P(bx - 6, gy - 12)}h12M${P(bx - 4, gy - 9)}h8`, s: '#c9a36b', w: 1.2 });
+      if (moving) { const q = S(steps * PI * 2) * 3; L.push({ d: `M${P(bx - 5, gy)}L${P(bx - 5 + q, G)}M${P(bx + 5, gy)}L${P(bx + 5 - q, G)}` }); }
+      const fr = t > 3.5 && t < 5.5 ? t - 3.5 : t > 8 && t < 10 ? t - 8 : -1;
+      if (fr >= 0 && fr < 0.8) T.push({ t: '!', x: bx, y: gy - 30 - min(fr * 30, 6), s: 22, w: 800, c: '#f87171' });
+      if (t > 8.6 && t < 10) L.push({ d: `M${P(bx - 4, gy - 1.5)}h.1M${P(bx + 2, gy - 1.5)}h.1`, w: 2.2 });            // eyes peeking out from under the edge
+      if (t > 8.8 && t < 10) T.push({ t: '…', x: bx, y: gy - 30, s: 10, o: 0.7 });
+      return { L, T, names: fr >= 0 ? [['GCHQ', bx]] : [], say: null, done: t > 12.6 };
+    } };
+
+  // CODPIECE: suit and shades, drops into a windmill, gets stuck spinning on his head. Mr. Particular checks his ID upside down.
+  ACTS.windmill = { agent: 'CODPIECE', init: k => ({ x0: spot(k.W, 0.4, 80, 170) }),
+    frame(t, k, s) {
+      const L = [], T = [], x0 = s.x0; let x = x0, o = { sc: 1.1 }, tf = '', say = null;
+      if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); }
+      else if (t < 2.8) { o.hip = [x0, lerp(G - 21, G - 8, ease((t - 2.2) / 0.6))]; o.fl = [-8, 0]; o.fr = [8, 0]; }
+      else if (t < 6) { o.hip = [x0, G - 8]; o.fl = [-14, -10]; o.fr = [14, -10]; o.hl = [-10, 4]; o.hr = [10, 4]; o.edl = -1; o.edr = 1; tf = `rotate(${n1((t - 2.8) * 420)} ${n1(x0)} ${n1(G - 12)})`; }
+      else if (t < 10.6) { const sp = C((t - 6) * 14); o.FL = [x0 - 9, G - 44]; o.FR = [x0 + 9, G - 44]; o.hl = [-8, 8]; o.hr = [8, 8]; tf = `translate(${n1(x0)} 0) scale(${n1(sp)} 1) translate(${n1(-x0)} 0) rotate(180 ${n1(x0)} ${n1(G - 24)})`; if (t > 7) T.push({ t: 'stuck', x: x0 + 26, y: G - 6, s: 7, o: 0.6 }); }
+      else { const u = t - 10.6; x = x0 + max(0, u - 0.6) * 65; o.hop = u < 0.6 ? S(u / 0.6 * PI) * 14 : 0; if (u > 0.6) Object.assign(o, walk(u * 9)); }
+      const m = man({ x, ...o });
+      L.push({ d: m.d + tie(m), tf }); L.push({ d: shades(m), w: 2.2, tf });
+      let px = null;
+      if (t > 6.6) {
+        px = t < 8 ? lerp(k.W + 40, x0 + 46, (t - 6.6) / 1.4) : t < 10.6 ? x0 + 46 : x0 + 46 + (t - 10.6) * 65;
+        const pm = man({ x: px, f: -1, sc: 1.1, ...(t < 8 || t > 10.6 ? walk(t * 9) : { lean: 0.8, HL: [px - 22, G - 26], hr: [3, 12] }) });
+        L.push({ d: pm.d + `M${P(pm.hl[0] - 3, pm.hl[1] - 2)}h6v4h-6z`, w: 1.4 }); L.push({ d: shades(pm), w: 2.2 });
+        if (t > 8.4 && t < 10.4) say = [k.line('say'), px, pm.top - 6];
+      }
+      return { L, T, names: [['CODPIECE', x], ['MR. PARTICULAR', px]].filter(n => n[1] != null), say, done: t > 11.4 && x > k.W + 40 };
+    } };
+
+  // LLOYD: one laser across the strip at head height. Everyone ducks it. Harry doesn't, and leaves with a flat-top.
+  ACTS.haircut = { agent: 'LLOYD', init: k => { const x0 = max(40, k.W * 0.08); return { x0, xe: min(k.W - 60, x0 + max(220, k.W * 0.55)), cut: 0 }; },
+    frame(t, k, s) {
+      const L = [], T = [], x0 = s.x0, xe = s.xe, by = G - 35, sp = 60; let say = null;
+      const lm = man({ x: x0, HR: [x0 + 13, G - 30] });
+      L.push({ d: lm.d + `M${P(x0 + 10, G)}L${P(x0 + 16, G - 26)}L${P(x0 + 22, G)}M${P(x0 + 12, by - 3)}h10v6h-10z`, w: 1.3 });
+      const on = t > 1.4;
+      if (on) { L.push({ d: `M${P(x0 + 22, by)}H${n1(xe)}`, s: '#ff3355', w: 5, o: 0.18 }); L.push({ d: `M${P(x0 + 22, by)}H${n1(xe)}`, s: '#ff5c7a', w: 1.3 }); }
+      const walkers = ['FISH', 'SNOOPY', 'BLOG-HEAD'].map((n, i) => ({ n, t0: 2 + i * 1.4 }));
+      const names = [['LLOYD', x0]];
+      for (const w of walkers) {
+        const u = t - w.t0; if (u < 0) continue; const x = k.W + 30 - u * sp; if (x < -40) continue;
+        const duck = x < xe + 30 ? clamp((xe + 30 - x) / 20, 0, 1) : 0, wk = walk(u * 9);
+        const m = man({ x, f: -1, ...wk, lean: duck * 0.9, hip: [x, G - 19 + duck * 7], FL: [x + wk.fl[0], G + wk.fl[1]], FR: [x + wk.fr[0], G + wk.fr[1]] });
+        L.push({ d: m.d }); names.push([w.n, x]);
+      }
+      // Harry: tall hair, does not duck
+      const ht0 = 2 + 3 * 1.4 + 0.6, hu = t - ht0; let hx = null;
+      if (hu > 0) {
+        const reach = (k.W + 30 - xe) / sp;
+        if (!s.cut && hu >= reach) s.cut = t;
+        hx = s.cut ? (t - s.cut < 3.2 ? xe : xe + (t - s.cut - 3.2) * sp) : k.W + 30 - hu * sp;
+        const back = s.cut && t - s.cut >= 3.2;
+        const m = man({ x: hx, f: back ? 1 : -1, ...(s.cut && !back ? { hr: [-1, -12], edr: -1 } : walk(t * 9)) });
+        const [hdx, hdy] = m.head, r = m.r;
+        const hair = s.cut ? `M${P(hdx - r, hdy - r + 0.5)}h${n1(2 * r)}M${P(hdx - r + 1, hdy - r + 0.5)}v-2.4h${n1(2 * r - 2)}v2.4` : [-3, -1.5, 0, 1.5, 3].map((dx, i) => `M${P(hdx + dx, hdy - r + 0.6)}l${n1(dx * 0.4)} ${-7 - (i % 2) * 2}`).join('');
+        L.push({ d: m.d + hair }); names.push(['HARRY', hx]);
+        if (s.cut && t - s.cut < 0.9) { T.push({ t: 'ZZT', x: hdx, y: hdy - 22, s: 10, w: 700, c: '#ff5c7a' }); L.push({ d: circ(hdx + 4, hdy - 14 - (t - s.cut) * 20, 3 + (t - s.cut) * 5), s: '#9aa3ad', w: 1, o: 1 - (t - s.cut) }); }
+        if (s.cut && t - s.cut > 0.8 && t - s.cut < 3) say = sayAt(lm, k.line('say'));
+      }
+      return { L, T, names, say, done: s.cut && hx > k.W + 40 };
+    } };
+
+  // BORING: files one form. The pile grows every beat until it topples on him. A hand pokes out and stamps APPROVED.
+  ACTS.forms = { agent: 'BORING', init: k => ({ x0: spot(k.W, 0.4, 60, 170), mound: Array.from({ length: 34 }, () => [(Math.random() - 0.5) * 50, -Math.random() * 22, (Math.random() - 0.5) * 1.6]) }),
+    frame(t, k, s) {
+      const L = [], T = [], x0 = s.x0, b = k.beat, dx = x0 + 24, top = G - 16; let x = x0, o = {}, say = null, show = true;
+      const tG = 2.4, n = t < tG ? 0 : min(30, Math.floor((t - tG) / b) * 2 + 1), tFall = tG + 15 * b + 0.3, fall = ease(seg(t, tFall, tFall + 0.5));
+      if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); }
+      else if (t < tFall) { const ph = ((t - tG) / b) % 1; o.HR = [dx - 2, ph < 0.3 ? G - 34 : top - 4]; }
+      if (t > tFall + 0.35) show = false;
+      const m = man({ x, ...o });
+      if (show) L.push({ d: m.d + tie(m) });
+      L.push({ d: `M${P(dx - 12, top)}h26M${P(dx - 10, top)}V${G}M${P(dx + 12, top)}V${G}`, w: 1.3 });
+      if (t < tFall + 0.6 && n) {                                                                   // the stack, swaying more as it grows, then falling over onto him
+        let sd = ''; const sway = S(t * 3) * 0.01 * n, ang = -fall * 95;
+        for (let i = 0; i < n; i++) { const y = top - 2 - i * 2.4, xo = S(i * 1.7) * 1.2 + i * i * sway * 0.05; sd += `M${P(dx - 8 + xo, y)}h16`; }
+        L.push({ d: sd, s: '#eef1f4', w: 1.2, tf: `rotate(${n1(ang)} ${n1(dx - 8)} ${n1(top)})` });
+      }
+      if (t > tFall + 0.35) {
+        let md = ''; for (const p of s.mound) { const cx = x0 + 4 + p[0], cy = G - 4 + p[1], a = p[2], c = (px, py) => rot(cx, cy, a, px, py); md += poly([c(-7, -2.5), c(7, -2.5), c(7, 2.5), c(-7, 2.5)]); }
+        L.push({ d: md, s: '#9aa3ad', f: '#eef1f4', w: 0.7 });
+        T.push({ t: 'WHUMPF', x: x0, y: G - 48, s: 11, w: 700, o: clamp(1 - (t - tFall - 0.35), 0, 1) });
+        const u = t - tFall - 1.4;
+        if (u > 0) { const st = (u % 1) < 0.4; L.push({ d: `M${P(x0 + 6, G - 24)}L${P(x0 + 8, G - 34 - (st ? 0 : 6))}M${P(x0 + 5, G - 36 - (st ? 0 : 6))}h6v-3h-6z`, w: 1.4 }); if (u > 0.4) T.push({ t: 'APPROVED', x: x0 + 30, y: G - 36, s: 8, w: 700, c: '#4ade80', tf: `rotate(-12 ${n1(x0 + 30)} ${G - 36})` }); }
+        if (u > 1.2 && u < 3.4) say = [k.line('say'), x0 + 8, G - 52];
+      }
+      return { L, T, names: [['BORING', x]], say, done: t > tFall + 5 };
+    } };
+
+  // ENGINEER: builds a robot Agent Normal on the beat. It dances worse than the real one. Its head pops off and keeps dancing.
+  ACTS.robot = { agent: 'ENGINEER', init: k => ({ x0: spot(k.W, 0.35, 60, 180), headT: 0 }),
+    frame(t, k, s) {
+      const L = [], T = [], x0 = s.x0, xr = x0 + 44, b = k.beat; let x = x0, o = {}, say = null;
+      const tB = 2.4, parts = t < tB ? 0 : min(5, Math.floor((t - tB) / b) + 1), tD = tB + 5 * b, tPop = tD + 4;
+      if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); }
+      else if (t < tD) { const ph = ((t - tB) / b) % 1; o.hr = ph < 0.3 ? [8, -10] : [12, 2]; if (ph < 0.15 && parts) T.push({ t: 'clonk', x: xr, y: G - 50, s: 7, o: 0.7 }); }
+      else if (t > tPop + 0.4 && t < tPop + 3) { o.HR = [x0 + 2, G - 38]; }                       // facepalm
+      else if (t > tPop + 3) { x = x0 - (t - tPop - 3) * 55; o.f = -1; Object.assign(o, walk((t - tPop - 3) * 9)); }
+      if (t > tD + 0.5 && t < tD + 2.6) say = 1;
+      const m = man({ x, ...o });
+      L.push({ d: m.d }); L.push({ d: hardHat(m), s: '#facc15', w: 1.8 });
+      // the robot: legs, body, arms, head, antenna; dancing stiffly and slightly off the beat once built
+      const dancing = t > tD, jt = (t - tD) / b + 0.37, sq = dancing ? (Math.floor(jt * 2) % 2 ? 1 : -1) : 0, bob = dancing ? (Math.floor(jt) % 2) * 2 : 0;
+      let rd = '';
+      if (parts >= 1) rd += `M${P(xr - 4, G)}V${G - 14}M${P(xr + 4, G)}V${G - 14 + (dancing && sq > 0 ? 3 : 0)}`;
+      if (parts >= 2) rd += `M${P(xr - 7, G - 14 - bob)}h14v-15h-14z`;
+      if (parts >= 3) rd += sq ? `M${P(xr - 7, G - 26 - bob)}h-6v${sq * 7}M${P(xr + 7, G - 26 - bob)}h6v${-sq * 7}` : `M${P(xr - 7, G - 26)}l-5 8M${P(xr + 7, G - 26)}l5 8`;
+      L.push({ d: rd, s: '#cfd6df', w: 1.5 });
+      const neck = [xr, G - 29 - bob];
+      if (parts >= 4) {
+        let hx = neck[0], hy = neck[1] - 6, ang = 0, spring = '';
+        if (t > tPop) { const u = t - tPop, fl = u < 1 ? u : 1; hx = xr + 30 * fl; hy = min(G - 5, neck[1] - 6 - 80 * u + 120 * u * u); if (u > 1) hy = G - 5 - abs(S(u * PI / b)) * 3; ang = u < 1 ? u * 540 : S(u * 6) * 12; spring = `M${P(...neck)}l-2 -2l4 -2l-4 -2l2 -2`; }
+        L.push({ d: `M${P(hx - 5, hy + 5)}h10v-10h-10zM${P(hx - 2.5, hy - 1)}h.1M${P(hx + 2.5, hy - 1)}h.1` + (parts >= 5 ? `M${P(hx, hy - 5)}v-4` + circ(hx, hy - 10, 1.2) : ''), s: '#cfd6df', w: 1.5, tf: ang ? `rotate(${n1(ang)} ${n1(hx)} ${n1(hy)})` : '' });
+        if (spring) L.push({ d: spring, s: '#cfd6df', w: 1 });
+        if (t > tPop && t < tPop + 0.7) T.push({ t: 'POP', x: xr, y: neck[1] - 24, s: 11, w: 800 });
+      }
+      return { L, T, names: [['ENGINEER', x], [parts >= 4 ? 'ROBOT JAMES' : '', xr]], say: say ? sayAt(m, k.line('say')) : null, done: t > tPop + 3 && x < -40 };
+    } };
+
+  // SNOOPY: a periscope rises out of the waveform and watches the mouse pointer.
+  ACTS.periscope = { agent: 'SNOOPY', init: k => ({ x0: spot(k.W, 0.55, 80, 120), look: 0 }),
+    frame(t, k, s) {
+      const L = [], T = [], x0 = s.x0, el = document.getElementById('acts'), rect = el ? el.getBoundingClientRect() : { top: 0 };
+      const rise = ease(seg(t, 0, 1.4)) * (1 - ease(seg(t, 9, 10.2))), ty = lerp(H + 10, G - 46, rise);
+      let target = S(t * 0.9);
+      if (mouse) target = clamp((mouse[0] - x0) / 120, -1, 1);
+      s.look += (target - s.look) * 0.08;
+      const lk = s.look, dir = lk >= 0 ? 1 : -1, len = 4 + abs(lk) * 8;
+      L.push({ d: `M${P(x0 - 3, H + 4)}V${n1(ty)}M${P(x0 + 3, H + 4)}V${n1(ty + 6)}M${P(x0 - 3, ty)}h${n1(3 + len * dir)}M${P(x0 + 3, ty + 6)}h${n1(-3 + len * dir)}` + `M${P(x0 - 3 * dir + len * dir, ty)}V${n1(ty + 6)}`, w: 1.6 });
+      const blink = (t % 3.1) < 0.15;
+      L.push({ d: `M${P(x0 + len * dir, ty + 0.5)}a${n1(1.2 + (1 - abs(lk)) * 2)} 2.6 0 1 0 0 5a${n1(1.2 + (1 - abs(lk)) * 2)} 2.6 0 1 0 0 -5`, s: '#33e6ff', f: blink ? '#33e6ff' : 'rgba(51,230,255,.25)', w: 1.2 });
+      if (!blink) L.push({ d: `M${P(x0 + len * dir + dir, ty + 2)}h.1`, w: 1.6 });
+      if (rise > 0.9 && mouse && mouse[1] > rect.top - 200) T.push({ t: '◉', x: x0 + len * dir, y: ty - 6, s: 6, o: 0.4, c: '#33e6ff' });
+      return { L, T, names: rise > 0.5 ? [['SNOOPY', x0]] : [], say: t > 2.6 && t < 5 ? [k.line('say'), x0, ty - 10] : null, done: t > 10.4 };
+    } };
+
+  // MONKEY MONKEY: drops a banana peel and hides. The next agent along slips on it.
+  ACTS.banana = { agent: 'MONKEY MONKEY', init: k => ({ xb: spot(k.W, 0.5, 120, 140), who: ['HANDBOOK', 'QUIZZY RASCAL', 'BLOG-HEAD', 'ENGINEER', 'MASTERPIECE'][Math.floor(Math.random() * 5)] }),
+    frame(t, k, s) {
+      const L = [], T = [], xb = s.xb; let say = null;
+      const tail = m => `M${P(m.hip[0], m.hip[1])}q-8 2 -9 -5q0 -4 3 -3`;
+      // the monkey: in, drop the peel, back off to the edge, peek
+      let mx, mo = {}, mf = 1;
+      if (t < 2.4) { mx = lerp(-40, xb - 10, t / 2.4); Object.assign(mo, walk(t * 9)); mo.hr = [8, 6]; }
+      else if (t < 3) { mx = xb - 10; mo.lean = 0.7; mo.hr = [10, 14]; }
+      else if (t < 4.6) { mx = lerp(xb - 10, 44, (t - 3) / 1.6); mf = -1; Object.assign(mo, walk(t * 11)); }
+      else { mx = 44; mo.lean = 0.35; mo.hl = [8, -2]; mo.hr = [9, 4]; }
+      const m = man({ x: mx, f: mf, ...mo });
+      L.push({ d: m.d + tail(m) });
+      // the peel
+      const slip = 4.6 + (k.W + 30 - xb) / 70, su = t - slip;
+      const px = su > 0 ? xb - su * 120 * max(0, 1 - su * 0.6) : xb;
+      if (t > 2.8) L.push({ d: `M${P(px - 1, G - 2)}q-5 0 -7 2M${P(px + 1, G - 2)}q5 0 7 2M${P(px, G - 2)}q0 -3 1 -6M${P(px - 2, G - 1)}h4`, s: '#facc15', f: 'rgba(250,204,21,.3)', w: 1.6 });
+      // the victim, walking in from the right
+      let vx = null;
+      if (t > 4.6) {
+        const u = t - 4.6; vx = su > 0 ? xb : k.W + 30 - u * 70;
+        let tf = '', vo = { f: -1, ...walk(u * 9) };
+        if (su > 0) { const fallK = ease(su / 0.35); vo = { f: -1, hl: [-8, -8], hr: [8, -8], edl: -1, edr: 1, fl: [-6, -3], fr: [-9, -6] }; tf = `rotate(${n1(90 * fallK)} ${n1(xb)} ${n1(G - 3)})`; }
+        const v = man({ x: vx, ...vo });
+        L.push({ d: v.d, tf });
+        if (su > 0.3 && su < 1.2) T.push({ t: 'THUD', x: xb + 22, y: G - 14, s: 10, w: 700 });
+        if (su > 0.4 && su < 3) for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; T.push({ t: '✦', x: xb + 20 + C(a) * 9, y: G - 26 + S(a) * 3, s: 7, c: '#facc15' }); }
+        if (su > 1.4 && su < 3.6) say = sayAt(m, k.line('say'));
+      }
+      return { L, T, names: [['MONKEY MONKEY', mx], [s.who, vx]].filter(n => n[1] != null), say, done: su > 4 };
+    } };
+
+  // FISH FISH: a goldfish bowl on his head like a space helmet. The fish dances better than he does.
+  ACTS.bowl = { agent: 'FISH FISH', init: k => ({ x0: spot(k.W, 0.45, 60, 140) }),
+    frame(t, k, s) {
+      const L = [], T = [], x0 = s.x0, b = k.beat; let x = x0, o = {}, say = null;
+      if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); }
+      else if (t < 8.4) { const ph = t / b; o.hl = [-8 + S(ph * 1.3) * 4, -6 + C(ph * 0.7) * 8]; o.hr = [6 + C(ph * 1.1) * 5, 4 - S(ph * 0.9) * 10]; o.hop = abs(S(ph * PI * 0.5)) * 2; o.fl = [-5, 0]; o.fr = [4, -abs(S(ph * 1.7)) * 4]; }
+      else { x = x0 + (t - 8.4) * 55; Object.assign(o, walk((t - 8.4) * 9)); }
+      const m = man({ x, ...o }), [hx, hy] = m.head, R = 9.5;
+      L.push({ d: m.d });
+      L.push({ d: circ(hx, hy - 1, R), s: 'rgba(125,211,252,.9)', f: 'rgba(125,211,252,.13)', w: 1.2 });
+      L.push({ d: `M${P(hx - R + 1.5, hy - 4)}q${n1(R - 1.5)} -1.5 ${n1(2 * R - 3)} 0`, s: 'rgba(125,211,252,.6)', w: 0.8 });
+      const sw = t > 6.6 && t < 7.4, fx = hx + S(t * 1.6) * 4.5, fy = hy + 1 + (((t / b) % 1) < 0.5 ? -1.2 : 1.2), fd = C(t * 1.6) >= 0 ? 1 : -1;
+      L.push({ d: `M${P(fx - 2.6, fy)}a2.6 1.6 0 1 0 5.2 0a2.6 1.6 0 1 0 -5.2 0M${P(fx - 2.6 * fd, fy)}l${n1(-2.2 * fd)} -1.6v3.2z`, s: '#ff8a1f', f: '#ff8a1f', w: 0.8, tf: sw ? `rotate(${n1((t - 6.6) * 450)} ${n1(fx)} ${n1(fy)})` : '' });
+      if (sw) T.push({ t: 'twirl', x: hx + 16, y: hy - 12, s: 7, o: 0.7, c: '#ff8a1f' });
+      if (t > 4.4 && t < 6.4) say = sayAt({ head: [hx, hy], top: hy - R - 2 }, k.line('say'));
+      return { L, T, names: [['FISH FISH', x]], say, done: t > 8.4 && x > k.W + 40 };
+    } };
+
+  // FISH: hooks something huge, gets dragged across the strip, and reels in Sanassi in his red shorts.
+  ACTS.whale = { agent: 'FISH', init: k => { const x0 = spot(k.W, 0.18, 50, 300); return { x0, drag: min(k.W * 0.3, 240) }; },
+    frame(t, k, s) {
+      const L = [], T = [], x0 = s.x0; let x = x0, o = {}, rodA = -1.1, say = null;
+      const tx = min(k.W - 30, x0 + s.drag + 120);
+      if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); rodA = -2.2; o.hr = [4, 2]; }
+      else if (t < 3.2) { const u = seg(t, 2.2, 3.2); rodA = u < 0.5 ? lerp(-1.1, -2.4, u * 2) : lerp(-2.4, -0.7, (u - 0.5) * 2); o.hr = [7, 4]; }
+      else if (t < 4.6) { rodA = -0.7; o.hr = [7, 4]; }
+      else if (t < 7.6) { const u = ease((t - 4.6) / 3); x = x0 + s.drag * u; rodA = -0.15; o.lean = -0.45; o.hr = [8, 2]; o.hl = [6, 4]; o.fl = [-8, 0]; o.fr = [-2, 0]; }
+      else { x = x0 + s.drag; rodA = t < 9.6 ? -0.9 : -1.4; o.hr = [7, 2]; o.hl = [6 + C(t * 14) * 3, 6 + S(t * 14) * 3]; o.lean = -0.1; }
+      const m = man({ x, ...o }), hd = m.hR, tip = [hd[0] + C(rodA) * 44, hd[1] + S(rodA) * 44];
+      L.push({ d: m.d + `M${P(...hd)}Q${P(hd[0] + C(rodA) * 30, hd[1] + S(rodA) * 30 + (t > 4.6 && t < 7.6 ? 10 : 0))} ${P(...tip)}`, w: 1.5 });
+      if (t > 4.6 && t < 7.6) { T.push({ t: 'WHOA', x: x - 12, y: m.top - 10, s: 10, w: 700 }); let dd = ''; for (let i = 0; i < 4; i++) dd += circ(x - 10 - i * 8, G - 3 - i, 2 + i); L.push({ d: dd, s: '#9aa3ad', w: 1, o: 0.6 }); }
+      if (t > 4.4 && t < 5) T.push({ t: '!!', x: m.head[0], y: m.top - 14, s: 15, w: 800 });
+      let end = null, sx = null;
+      if (t >= 2.7 && t < 3.2) { const u = seg(t, 2.7, 3.2); end = [lerp(tip[0], tx, u), lerp(tip[1], H - 4, u) - S(u * PI) * 40]; }
+      else if (t >= 3.2 && t < 7.6) end = [tx, H - 4 + (t > 4.6 ? S(t * 20) * 2 : 0)];
+      else if (t >= 7.6) { const u = ease(seg(t, 7.6, 9.4)); end = [lerp(tx, tip[0] + 4, u), lerp(H + 30, tip[1] + 4, u)]; }
+      if (end) L.push({ d: `M${P(...tip)}L${P(...end)}`, w: 0.8, o: 0.8 });
+      if (t >= 7.6) {                                                                              // Sanassi, upside down on the hook, red shorts first
+        sx = end[0]; const sy = end[1], sw = S(t * 3) * 6;
+        const sm2 = man({ x: sx, g: sy + 40, hl: [-6, 10], hr: [6, 10], fl: [-6, -2], fr: [6, -2] });
+        const tf = `rotate(${n1(180 + sw)} ${n1(sx)} ${n1(sy + 20)})`;
+        L.push({ d: sm2.d, tf }); L.push({ d: redShorts(sm2.hip[0], sm2.hip[1]), s: '#ff4d5e', f: '#e11d2e', tf });
+        if (t > 9.6 && t < 11.4) say = sayAt(m, k.line('say'));
+        if (t > 11.4 && t < 13.2) say = [k.line('shout'), sx, sy + 46];
+      }
+      return { L, T, names: [['FISH', x - 10], ['SANASSI', sx == null ? null : sx + 24]].filter(n => n[1] != null), say, done: t > 13.6 };
+    } };
+
+  // HARRY: starts a conga. Everyone joins until it stretches across the whole screen, Wifeo and the cats on the end.
+  ACTS.conga = { agent: 'HARRY', init: k => {
+      const cast = ['HARRY', 'NORMAL', 'LLOYD', 'OLD SCHOOL', 'GCHQ', 'ENGINEER', 'BORING', 'SNOOPY', 'FISH', 'FISH FISH', 'MONKEY MONKEY', 'ABNORMAL', 'MR. PARTICULAR', 'CODPIECE', 'WIFEO', 'ARAGON', 'TIGER BABY'];
+      return { cast, v: (k.W + cast.length * 21 + 60) / 14 };
+    },
+    frame(t, k, s) {
+      const L = [], T = [], h = host(), b = k.beat, n = s.cast.length, lead = -30 + s.v * t;
+      const ph = t / b, kick = (ph % 4) >= 3, step = (ph % 1);
+      let d = '', fx = '';
+      s.cast.forEach((nm, i) => {
+        const x = lead - i * 21; if (x < -30 || x > k.W + 30) return;
+        const hp = abs(S(step * PI)) * 1.5;
+        if (nm === 'ARAGON' || nm === 'TIGER BABY') { d += catD(x, G, 1, t * 12, 1.1, { tiger: nm === 'TIGER BABY' }); return; }
+        if (nm === 'WIFEO') { const f = h.famFig(x, G, 1, t * 9, { dress: 1, hair: 1, walking: !kick, hop: hp, arms: 'swing' }); d += f.d; return; }
+        const m = man({ x, hop: hp, hl: [9, 1], hr: [10, 3], edl: 1, ...(kick ? { fr: [11, -8], fl: [-2, 0] } : walk(t * 8)) });
+        d += m.d; if (nm === 'HARRY' || nm === 'NORMAL') fx += '';
+      });
+      L.push({ d });
+      if (kick && (ph % 1) < 0.5) T.push({ t: 'HEY!', x: clamp(lead, 30, k.W - 30), y: G - 54, s: 12, w: 800 });
+      const names = [['HARRY', lead], ['WIFEO', lead - 14 * 21]];
+      return { L, T, names, say: t > 0.8 && t < 3 ? [k.line('say'), clamp(lead, 90, k.W - 90), G - 60] : null, done: lead - (n - 1) * 21 > k.W + 40 };
+    } };
+
+  // ARAGON (Wifeo's cat): strolls along the top of the waveform knocking things off it, one at a time, looking at you each time.
+  ACTS.aragon = { agent: 'WIFEO', init: k => {
+      const pts = wavePts(k.W, G - 34, 26, 0), xs = [0.24, 0.42, 0.6, 0.78].map(f => k.W * f), sched = []; let tt = 0.4, px = -30;
+      xs.forEach(x => { tt += (x - 18 - px) / 70; sched.push({ x, arrive: tt }); tt += 2; px = x - 18; });
+      return { pts, items: xs.map((x, i) => ({ x, kind: ['mug', 'record', 'glass', 'man'][i], y: yAt(pts, x) })), sched, end: tt };
+    },
+    frame(t, k, s) {
+      const L = [], T = [], pts = s.pts, fade = min(1, t / 0.5); let say = null;
+      L.push({ d: smooth(pts), s: 'rgba(255,255,255,.55)', w: 1.2, o: fade });
+      // where the cat is: walking between items, stopping 2 s at each
+      let cx = -30, stop = -1, local = 0;
+      for (let i = 0; i < s.sched.length; i++) { const sc = s.sched[i], prevX = i ? s.sched[i - 1].x - 18 : -30, startT = sc.arrive - (sc.x - 18 - prevX) / 70; if (t >= startT && t < sc.arrive) { cx = lerp(prevX, sc.x - 18, (t - startT) / (sc.arrive - startT)); break; } if (t >= sc.arrive && t < sc.arrive + 2) { cx = sc.x - 18; stop = i; local = t - sc.arrive; break; } cx = sc.x - 18; }
+      if (t > s.end) cx = s.sched[s.sched.length - 1].x - 18 + (t - s.end - 2) * 70 * (t > s.end + 2 ? 1 : 0);
+      const cy = yAt(pts, cx), moving = stop < 0 && !(t > s.end && t < s.end + 2);
+      L.push({ d: catD(cx, cy, 1, moving ? t * 14 : 0, 1.4), w: 1.6 });
+      if (stop >= 0 && local > 0.2 && local < 1.1) { L.push({ d: `M${P(cx + 13, cy - 18)}h.1M${P(cx + 16.5, cy - 18)}h.1`, w: 2 }); }  // looks right at you
+      if (stop >= 0 && local > 1 && local < 1.4) L.push({ d: `M${P(cx + 8, cy - 9)}l7 -4`, w: 1.5 });                        // the paw
+      // the things on the ledge: fall when the paw gets them
+      s.items.forEach((it, i) => {
+        const knock = s.sched[i].arrive + 1.2, u = t - knock; let ix = it.x, iy = it.y, ang = 0;
+        if (u > 0) { ix = it.x + u * 30; iy = min(G - 1, it.y + 160 * u * u - 20 * u); ang = min(u, 0.6) * 300; }
+        let dd;
+        if (it.kind === 'mug') dd = `M${P(ix - 3, iy)}v-7h6v7zM${P(ix + 3, iy - 5)}q3 0 3 2.5q0 2.5 -3 2.5`;
+        else if (it.kind === 'record') dd = circ(ix, iy - 5, 5) + circ(ix, iy - 5, 1.4);
+        else if (it.kind === 'glass') dd = `M${P(ix - 2.5, iy)}h5M${P(ix, iy)}v-5l-5 -6h10l-5 6`;
+        else { const lm = man({ x: ix, g: iy, sc: 0.45, ...(u > 0 ? { hl: [-6, -9], hr: [6, -9] } : {}) }); dd = lm.d; if (u > 0 && u < 1.2) T.push({ t: 'aaaa!', x: ix + 10, y: iy - 24, s: 7 }); }
+        L.push({ d: dd, w: 1.2, tf: ang ? `rotate(${n1(ang)} ${n1(ix)} ${n1(iy - 4)})` : '' });
+        if (u > 0 && iy >= G - 1 && u < 1.2 && it.kind !== 'man') T.push({ t: it.kind === 'record' ? 'crack' : 'clink', x: ix, y: G - 12, s: 7, o: 0.7 });
+      });
+      if (t > s.end && t < s.end + 2) say = ['♥', cx + 10, cy - 26];
+      return { L, T, names: [['ARAGON', cx]], say, done: t > s.end + 2 && cx > k.W + 40 };
+    } };
+
+  // BORING: a fire drill. Everyone runs every which way. He counts. One missing: Harry is on the loo.
+  ACTS.drill = { agent: 'BORING', init: k => ({ x0: clamp(k.W * 0.5, 100, k.W - 100), run: Array.from({ length: 10 }, (_, i) => ({ t0: 0.6 + i * 0.5, dir: i % 2 ? -1 : 1, sp: 110 + Math.random() * 90, turn: Math.random() < 0.35 ? 1.2 + Math.random() : 0, n: ['LLOYD', 'FISH', 'SNOOPY', 'GCHQ', 'FRANKIE', 'JACK MAN', 'ENGINEER', 'HANDBOOK', 'ABNORMAL', 'FISH FISH'][i] })) }),
+    frame(t, k, s) {
+      const L = [], T = [], x0 = s.x0; let say = null;
+      if (t < 7.2 && (t * 3) % 1 < 0.6) T.push({ t: 'BRRRRRING', x: k.W / 2, y: 30, s: 14, w: 800, c: '#f87171' });
+      if (t < 7.2) L.push({ d: circ(k.W / 2 - 66, 26, 5) + `M${P(k.W / 2 - 66, 21)}v-2`, s: '#f87171', w: 1.4, tf: `rotate(${n1(S(t * 40) * 15)} ${n1(k.W / 2 - 66)} 26)` });
+      let d = '';
+      for (const r of s.run) {
+        const u = t - r.t0; if (u < 0) continue;
+        let dir = r.dir, x = r.dir > 0 ? -30 + u * r.sp : k.W + 30 - u * r.sp;
+        if (r.turn && u > r.turn) { const xt = r.dir > 0 ? -30 + r.turn * r.sp : k.W + 30 - r.turn * r.sp; dir = -r.dir; x = xt - r.dir * (u - r.turn) * r.sp; }
+        if (x < -40 || x > k.W + 40) continue;
+        const m = man({ x, f: dir, ...walk(u * 14), hl: [-6, -12], hr: [6, -12], edl: -1, edr: 1, lean: 0.2 });
+        d += m.d;
+      }
+      L.push({ d });
+      const bm = man({ x: x0, hl: [6, 6], hr: [7, 9] });
+      L.push({ d: bm.d + tie(bm) + `M${P(x0 + 4, G - 30)}h7v9h-7z` });
+      const cnt = Math.min(41, Math.floor(t * 5) + 30);
+      if (t > 1 && t < 7.4) T.push({ t: String(cnt), x: x0 + 16, y: G - 40, s: 9, c: '#7dd3fc', w: 600 });
+      if (t > 7.4 && t < 10) say = sayAt(bm, k.line('say'));
+      if (t > 10 && t < 12.2) { T.push({ t: 'flush', x: k.W - 40, y: G - 30, s: 8, o: 0.7 }); say = [k.line('harry'), k.W - 70, G - 44]; }
+      return { L, T, names: [['BORING', x0]], say, done: t > 12.4 };
+    } };
+
   // ── playing them ─────────────────────────────────────────────────────
   let lastAct = -1e9, current = null;
   function play(id, force) {
@@ -591,12 +1035,14 @@
     return true;
   }
   const list = () => Object.keys(ACTS).filter(id => { const sm = SM(); return sm && sm.on(id); });
-  // now and then, while the music plays, whoever is due on the main page does one of theirs
+  // now and then, while the music plays, a random act comes on (about one every two to four minutes)
   setInterval(() => {
     const h = host(), sm = SM(); if (!h || !sm || current) return;
-    if (!h.musicOn() || h.busy() || h.calm() || !h.ready() || h.peekAgo() < 20000 || performance.now() - lastAct < 150000) return;
-    const due = Object.keys(ACTS).filter(id => sm.here(id)); if (!due.length || Math.random() > 0.4) return;
-    play(due[Math.floor(Math.random() * due.length)]);
+    if (!h.musicOn() || h.busy() || h.calm() || !h.ready() || h.peekAgo() < 20000 || performance.now() - lastAct < 120000) return;
+    if (Math.random() > 0.45) return;
+    const all = Object.keys(ACTS).filter(id => sm.on(id)), due = all.filter(id => sm.here(id)); if (!all.length) return;
+    const pool = due.length && Math.random() < 0.35 ? due : all;                 // any act, at random; whoever is due on the main page gets a slightly better chance
+    play(pool[Math.floor(Math.random() * pool.length)], true);
   }, 25000);
   window.JN_acts = { play: (id, force = true) => play(id, force), list, ids: Object.keys(ACTS), busy: () => !!current };
 })();
