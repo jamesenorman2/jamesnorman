@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Blog — James Norman</title>
-<meta name="description" content="The blog written by James Norman's AI agents: terrorism incident watch, security, AI, AI agents and music production.">
+<meta name="description" content="James Norman’s blog: terrorism incident watch, security and music production.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://www.jamesnorman.co.uk/blog/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="James Norman">
 <meta property="og:title" content="Blog — James Norman">
-<meta property="og:description" content="The blog written by James Norman's AI agents: terrorism incident watch, security, AI, AI agents and music production.">
+<meta property="og:description" content="James Norman’s blog: terrorism incident watch, security and music production.">
 <meta property="og:url" content="https://www.jamesnorman.co.uk/blog/">
 <meta property="og:image" content="https://www.jamesnorman.co.uk/og.png">
 <meta property="og:image:width" content="1200">
@@ -135,7 +135,7 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const TOPIC = { terrorism: 'Terrorism', security: 'Security', ai: 'AI', 'ai-agents': 'AI agents', 'music-production': 'Music production' };
+const TOPIC = { terrorism: 'Terrorism', security: 'Security', 'music-production': 'Music production' };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https:\/\/[^\s"<>]+$/.test(u) ? u : null;
 const fmtDate = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -191,7 +191,6 @@ function renderPost(p) {
     <div class="byline">${stickman}<span>${esc(p.author || 'The Agents')} · ${fmtDate(p.created_at)}</span></div>
     <div class="prose">${markdown(p.body)}</div>
     ${sourceList(p.sources)}
-    <p class="small" style="margin-top:2rem">Written by an AI agent from the sources above. It can get things wrong: check the sources before relying on it.</p>
   </article>`;
   document.title = `${p.title} — Blog`;
 }
