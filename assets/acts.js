@@ -1,6 +1,6 @@
 /* The stage acts: short daft routines the agents do on the front page, in the strip just above the seek waveform.
    James picked these by vote (December 2026, two rounds). Each act belongs to one agent. A random act comes on by itself
-   about half a minute after the page opens, then every minute and a half to three minutes, each act once before any
+   about ten seconds after the page opens, then every 45 to 90 seconds, each act once before any
    repeats; the little stick man in the corner deals them first too.
    What they say lives in stickmen.js (DEFAULTS), so it can be changed on the admin page like the others.
 
@@ -690,11 +690,11 @@
       for (const [a, z] of mv) { if (t > a) m += min(t, z) - a; if (t >= a && t < z) moving = true; }
       const steps = m / b, me = (Math.floor(steps) + ease((steps % 1) * 1.6)) * b, bx = -40 + (W + 80) * me / total, lift = moving ? 2 : 0;
       const gy = G - lift;
-      L.push({ d: `M${P(bx - 14, gy)}V${n1(gy - 20)}H${n1(bx + 14)}V${n1(gy)}Z`, s: '#c9a36b', f: '#6e5230', w: 1.3 });
-      L.push({ d: `M${P(bx - 14, gy - 20)}l-4 -5M${P(bx + 14, gy - 20)}l4 -5M${P(bx - 6, gy - 12)}h12M${P(bx - 4, gy - 9)}h8`, s: '#c9a36b', w: 1.2 });
+      L.push({ d: `M${P(bx - 14, gy)}V${n1(gy - 20)}H${n1(bx + 14)}V${n1(gy)}Z`, s: '#fff', f: '#000', w: 1.3 });
+      L.push({ d: `M${P(bx - 14, gy - 20)}l-4 -5M${P(bx + 14, gy - 20)}l4 -5M${P(bx - 6, gy - 12)}h12M${P(bx - 4, gy - 9)}h8`, s: '#fff', w: 1.2 });
       if (moving) { const q = S(steps * PI * 2) * 3; L.push({ d: `M${P(bx - 5, gy)}L${P(bx - 5 + q, G)}M${P(bx + 5, gy)}L${P(bx + 5 - q, G)}` }); }
       const fr = t > 3.5 && t < 5.5 ? t - 3.5 : t > 8 && t < 10 ? t - 8 : -1;
-      if (fr >= 0 && fr < 0.8) T.push({ t: '!', x: bx, y: gy - 30 - min(fr * 30, 6), s: 22, w: 800, c: '#f87171' });
+      if (fr >= 0 && fr < 0.8) T.push({ t: '!', x: bx, y: gy - 30 - min(fr * 30, 6), s: 22, w: 800 });
       if (t > 8.6 && t < 10) L.push({ d: `M${P(bx - 4, gy - 1.5)}h.1M${P(bx + 2, gy - 1.5)}h.1`, w: 2.2 });            // eyes peeking out from under the edge
       if (t > 8.8 && t < 10) T.push({ t: '…', x: bx, y: gy - 30, s: 10, o: 0.7 });
       return { L, T, names: fr >= 0 ? [['GCHQ', bx]] : [], say: null, done: t > 12.6 };
@@ -908,29 +908,6 @@
       return { L, T, names: [['FISH', x - 10], ['SANASSI', sx == null ? null : sx + 24]].filter(n => n[1] != null), say, done: t > 13.6 };
     } };
 
-  // HARRY: starts a conga. Everyone joins until it stretches across the whole screen, Wifeo and the cats on the end.
-  ACTS.conga = { agent: 'HARRY', init: k => {
-      const cast = ['HARRY', 'NORMAL', 'LLOYD', 'OLD SCHOOL', 'GCHQ', 'ENGINEER', 'BORING', 'SNOOPY', 'FISH', 'FISH FISH', 'MONKEY MONKEY', 'ABNORMAL', 'MR. PARTICULAR', 'CODPIECE', 'WIFEO', 'ARAGON', 'TIGER BABY'];
-      return { cast, v: (k.W + cast.length * 21 + 60) / 14 };
-    },
-    frame(t, k, s) {
-      const L = [], T = [], h = host(), b = k.beat, n = s.cast.length, lead = -30 + s.v * t;
-      const ph = t / b, kick = (ph % 4) >= 3, step = (ph % 1);
-      let d = '', fx = '';
-      s.cast.forEach((nm, i) => {
-        const x = lead - i * 21; if (x < -30 || x > k.W + 30) return;
-        const hp = abs(S(step * PI)) * 1.5;
-        if (nm === 'ARAGON' || nm === 'TIGER BABY') { d += catD(x, G, 1, t * 12, 1.1, { tiger: nm === 'TIGER BABY' }); return; }
-        if (nm === 'WIFEO') { const f = h.famFig(x, G, 1, t * 9, { dress: 1, hair: 1, walking: !kick, hop: hp, arms: 'swing' }); d += f.d; return; }
-        const m = man({ x, hop: hp, hl: [9, 1], hr: [10, 3], edl: 1, ...(kick ? { fr: [11, -8], fl: [-2, 0] } : walk(t * 8)) });
-        d += m.d; if (nm === 'HARRY' || nm === 'NORMAL') fx += '';
-      });
-      L.push({ d });
-      if (kick && (ph % 1) < 0.5) T.push({ t: 'HEY!', x: clamp(lead, 30, k.W - 30), y: G - 54, s: 12, w: 800 });
-      const names = [['HARRY', lead], ['WIFEO', lead - 14 * 21]];
-      return { L, T, names, say: t > 0.8 && t < 3 ? [k.line('say'), clamp(lead, 90, k.W - 90), G - 60] : null, done: lead - (n - 1) * 21 > k.W + 40 };
-    } };
-
   // ARAGON (Wifeo's cat): strolls along the top of the waveform knocking things off it, one at a time, looking at you each time.
   ACTS.aragon = { agent: 'WIFEO', init: k => {
       const pts = wavePts(k.W, G - 34, 26, 0), xs = [0.24, 0.42, 0.6, 0.78].map(f => k.W * f), sched = []; let tt = 0.4, px = -30;
@@ -1035,18 +1012,18 @@
     return true;
   }
   const list = () => Object.keys(ACTS).filter(id => { const sm = SM(); return sm && sm.on(id); });
-  // a random act comes on by itself: the first about half a minute after the page settles, then one every minute and a
-  // half to three minutes (with or without music). Whoever is due on the main page gets a slightly better chance.
-  let nextAuto = performance.now() + 25000 + Math.random() * 15000, played = [];
+  // a random act comes on by itself: the first about ten seconds after the page settles, then one every 45 to 90 seconds
+  // (with or without music). Whoever is due on the main page gets a slightly better chance.
+  let nextAuto = performance.now() + 8000 + Math.random() * 4000, played = [];
   setInterval(() => {
     const h = host(), sm = SM(); if (!h || !sm || current) return;
     const now = performance.now();
-    if (now < nextAuto || h.busy() || h.calm() || !h.ready() || h.peekAgo() < 8000 || document.hidden) return;
+    if (now < nextAuto || h.busy() || h.calm() || !h.ready() || h.peekAgo() < 4000 || document.hidden) return;
     const all = Object.keys(ACTS).filter(id => sm.on(id)); if (!all.length) return;
     let fresh = all.filter(id => !played.includes(id)); if (!fresh.length) { played = []; fresh = all; }   // every act comes round before any repeats
     const due = fresh.filter(id => sm.here(id)), pool = due.length && Math.random() < 0.35 ? due : fresh;
     const id = pool[Math.floor(Math.random() * pool.length)];
-    if (play(id, true)) { played.push(id); nextAuto = now + (h.musicOn() ? 90000 : 120000) + Math.random() * 60000; }
+    if (play(id, true)) { played.push(id); nextAuto = now + 45000 + Math.random() * 45000; }
   }, 3000);
   window.JN_acts = { play: (id, force = true) => play(id, force), list, ids: Object.keys(ACTS), busy: () => !!current };
 })();

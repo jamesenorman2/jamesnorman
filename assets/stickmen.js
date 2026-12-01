@@ -178,8 +178,6 @@
       slots: [{ key: 'say', when: 'Dancing', lines: ['Faster, fish.', 'Show-off.', 'We’re a team.'] }] },
     { id: 'whale', agent: 'FISH', name: 'The Big One', does: 'Fish hooks something huge in the waveform, gets dragged across the strip, and reels in Sanassi upside down in his red shorts.',
       slots: [{ key: 'say', when: 'Seeing what he caught', lines: ['Wrong fish.', 'Throw him back.', 'Not a fish.'] }, { key: 'shout', when: 'Sanassi, on the hook', lines: ['SEVEN MORE.'] }] },
-    { id: 'conga', agent: 'HARRY', name: 'The Conga', does: 'Harry starts a conga and the whole house joins in behind him, kicking every fourth beat, with Wifeo and the cats on the end.',
-      slots: [{ key: 'say', when: 'Starting it', lines: ['Da-da-da-da-da-HEY!', 'Conga! Everybody!'] }] },
     { id: 'aragon', agent: 'WIFEO', name: 'Cat Knocks Things Off (Aragon)', does: 'Aragon strolls along the top of the waveform, stops at a mug, a record, a cocktail and a little stick man, looks straight at you each time, and knocks them off.', slots: [] },
     { id: 'drill', agent: 'BORING', name: 'Fire Drill', does: 'The alarm rings and everyone runs across the screen every which way while Boring counts them on his clipboard. One missing: a flush, and Harry calls from the loo.',
       slots: [{ key: 'say', when: 'Counting', lines: ['Forty-one. Where’s Harry?', 'One missing. It’s always Harry.'] }, { key: 'harry', when: 'Harry, from the loo', lines: ['In here! Two minutes!', 'Occupied!'] }] },
