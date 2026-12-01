@@ -175,22 +175,22 @@
   ACTS.bush = { agent: 'GCHQ', init: () => ({}),
     frame(t, k) {
       const L = [], T = [], b = k.beat, W = k.W;
-      const mv = [[0, 4], [6.5, 9], [11, 14]], total = 9.5; let m = 0, moving = false;
+      const mv = [[0, 3], [4.6, 6.6], [8, 10.4]], total = 7.4; let m = 0, moving = false;
       for (const [a, z] of mv) { if (t > a) m += min(t, z) - a; if (t >= a && t < z) moving = true; }
       const steps = m / b, me = (Math.floor(steps) + ease((steps % 1) * 1.6)) * b;
       const bx = -50 + (W + 100) * me / total, hopY = moving ? abs(S(steps * PI)) * 3 : 0;
       const cs = [[-15, -13, 10], [0, -20, 12.5], [15, -13, 10], [-8, -6, 9], [9, -6, 9]], gy = G - 3 - hopY;
       const bd = cs.map(c => circ(bx + c[0], gy + c[1], c[2])).join('');
       if (moving) { const q = S(steps * PI * 2) * 3; L.push({ d: `M${P(bx - 6, G - 4)}L${P(bx - 6 + q, G)}M${P(bx + 6, G - 4)}L${P(bx + 6 - q, G)}` }); }
-      const look = (t > 4 && t < 6.5) || (t > 9 && t < 11);
+      const look = (t > 3 && t < 4.6) || (t > 6.6 && t < 8);
       if (look) {                                                                                 // binoculars poke out the top and look one way, then the other
-        const up = ease(min((t > 9 ? t - 9 : t - 4) * 3, 1)), lx = bx + 2 + S((t > 9 ? t - 9 : t - 4) * 1.6) * 5, ly = gy - 30 - up * 8;
+        const up = ease(min((t > 6.6 ? t - 6.6 : t - 3) * 3, 1)), lx = bx + 2 + S((t > 6.6 ? t - 6.6 : t - 3) * 2.2) * 5, ly = gy - 30 - up * 8;
         L.push({ d: `M${P(lx, gy - 26)}V${n1(ly + 3)}` + circ(lx - 3, ly, 2.6) + circ(lx + 3, ly, 2.6), w: 1.4 });
       }
       L.push({ d: bd, s: '#3fbf6a', w: 3 }); L.push({ d: bd, s: 'none', f: '#0c2614' });
       L.push({ d: `M${P(bx - 10, gy - 14)}l3 -3M${P(bx + 4, gy - 22)}l3 -2M${P(bx + 12, gy - 9)}l-2 -3`, s: '#3fbf6a', w: 1 });
       if (moving && Math.floor(t * 2) % 3 === 0) T.push({ t: 'rustle', x: bx, y: gy - 40, s: 7, o: 0.6 });
-      return { L, T, names: look ? [['GCHQ', bx]] : [], say: t > 9.3 && t < 11 ? [k.line('say'), bx, gy - 48] : null, done: t > 14.2 };
+      return { L, T, names: look ? [['GCHQ', bx]] : [], say: t > 6.7 && t < 8.2 ? [k.line('say'), bx, gy - 48] : null, done: t > 10.6 };
     } };
 
   // GCHQ: taps a message out in Morse on the beat; the subtitles spell it out underneath.
@@ -225,7 +225,7 @@
   ACTS.scaffold = { agent: 'ENGINEER', init: k => ({ x0: spot(k.W, 0.3, 50, 190) }),
     frame(t, k, s) {
       const L = [], T = [], x0 = s.x0, sx = x0 + 18, SW = 34, LV = 5, LH = 22, b = k.beat; let x = x0, f = 1, o = {}, say = null;
-      const tB = 2.4, tC = tB + LV * b, tT = tC + 2.4, tJ = tT + 2, tL = tJ + 0.8, tF = tL + 0.7, tO = tL + 3.4;
+      const tB = 2.4, tC = tB + LV * b, tT = tC + 1.6, tJ = tT + 1.4, tL = tJ + 0.8, tF = tL + 0.7, tO = tL + 3.4;
       const lv = t < tB ? 0 : min(LV, Math.floor((t - tB) / b) + 1);
       const top = G - LV * LH;
       if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); o.hr = [6, -6]; }
@@ -337,44 +337,44 @@
       const pose = (x, who) => {
         const o = { x, sc: 1.12 }, ph = t / b;
         if (t < 2.6) { o.x = lerp(-50 - (who ? 64 : 0), x, t / 2.6); Object.assign(o, walk(t * 8.5)); }
-        else if (t < 5.4) { Object.assign(o, folded); o.nod = (ph % 1) < 0.3 ? 0.25 : 0; }
-        else if (t < 8) { Object.assign(o, folded); o.nod = (ph % 1) < 0.3 ? 0.25 : 0; o.hop = abs(S(ph * PI)) * 2.5; }
-        else if (t < 13.2) {                                                                       // the routine, perfectly together
-          const mv = Math.floor((t - 8) / (2 * b)) % 4, q = (ph % 1) < 0.5 ? 1 : -1; o.hop = abs(S(ph * PI)) * 3;
+        else if (t < 4.2) { Object.assign(o, folded); o.nod = (ph % 1) < 0.3 ? 0.25 : 0; }
+        else if (t < 5.6) { Object.assign(o, folded); o.nod = (ph % 1) < 0.3 ? 0.25 : 0; o.hop = abs(S(ph * PI)) * 2.5; }
+        else if (t < 9.6) {                                                                       // the routine, perfectly together
+          const mv = Math.floor((t - 5.6) / (2 * b)) % 4, q = (ph % 1) < 0.5 ? 1 : -1; o.hop = abs(S(ph * PI)) * 3;
           if (mv === 0) { o.hl = q > 0 ? [-3, 12] : [-9, -10]; o.hr = q > 0 ? [9, -10] : [3, 12]; }
           else if (mv === 1) { o.hl = [-8, q > 0 ? -2 : 6]; o.hr = [8, q > 0 ? 6 : -2]; o.edl = -1; o.edr = 1; o.x += q * 2; }
           else if (mv === 2) { o.hl = [-6 + q, -13]; o.hr = [6 + q, -13]; o.fl = [-4 - q * 2, 0]; o.fr = [4 - q * 2, -(q > 0 ? 3 : 0)]; }
           else { o.x += S(ph * PI / 2) * 6; o.hl = [-9, 2]; o.hr = [9, 2]; o.fr = [6, -abs(S(ph * PI)) * 7]; }
         }
-        else if (t < 15.6) { Object.assign(o, folded); }
-        else { const u = t - 15.6; o.x = x + u * 65; Object.assign(o, walk(u * 8.5)); }
+        else if (t < 12) { Object.assign(o, folded); }
+        else { const u = t - 12; o.x = x + u * 65; Object.assign(o, walk(u * 8.5)); }
         return man(o);
       };
       const a = pose(x1, 0), c = pose(x2, 1);
       L.push({ d: a.d + c.d }); L.push({ d: shades(a) + shades(c), w: 2.2 });
-      if (t > 13.2 && t < 13.7) { T.push({ t: '!', x: a.head[0], y: a.top - 6, s: 13, w: 700 }); T.push({ t: '!', x: c.head[0], y: c.top - 6, s: 13, w: 700 }); }
-      if (t > 13.7 && t < 15.6) say = sayAt(a, k.line('say'));
-      return { L, T, names: [['MR. PARTICULAR', a.hip[0]], ['CODPIECE', c.hip[0]]], say, done: t > 15.6 && a.hip[0] > k.W + 40 };
+      if (t > 9.6 && t < 10.1) { T.push({ t: '!', x: a.head[0], y: a.top - 6, s: 13, w: 700 }); T.push({ t: '!', x: c.head[0], y: c.top - 6, s: 13, w: 700 }); }
+      if (t > 10.1 && t < 12) say = sayAt(a, k.line('say'));
+      return { L, T, names: [['MR. PARTICULAR', a.hip[0]], ['CODPIECE', c.hip[0]]], say, done: t > 12 && a.hip[0] > k.W + 40 };
     } };
 
   // SNOOPY: counts every peak with a hand clicker. The music gets faster than he can count and the clicker smokes.
   ACTS.clicker = { agent: 'SNOOPY', init: k => ({ x0: spot(k.W, 0.45, 60, 140), n: 0, last: -1 }),
     frame(t, k, s) {
-      const L = [], T = [], x0 = s.x0, b = k.beat, t0 = 2.6, tE = t0 + 12 * b; let x = x0, f = 1, o = {}, say = null;
+      const L = [], T = [], x0 = s.x0, b = k.beat, t0 = 2.6, tE = t0 + 8 * b; let x = x0, f = 1, o = {}, say = null;
       if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); o.hr = [7, 6]; }
       else if (t < tE + 3.4) { o.hr = [7, 6]; o.hl = [-3, 12]; }
       else { f = -1; x = x0 - (t - tE - 3.4) * 55; Object.assign(o, walk((t - tE - 3.4) * 9)); o.hl = [-6, 6]; o.hr = [6, 6]; }
       let clickNow = false;
-      if (t >= t0 && t < tE) { const bi = (t - t0) / b, rate = [1, 2, 4, 8][min(3, Math.floor(bi / 3))], idx = Math.floor(bi * rate) * 1 + min(3, Math.floor(bi / 3)) * 1000; if (idx !== s.last) { s.last = idx; s.n++; clickNow = true; } o.hr = [7, clickNow ? 7.5 : 6]; o.nod = S(t * rate * 3) * 0.12; }
+      if (t >= t0 && t < tE) { const bi = (t - t0) / b, rate = [1, 2, 4, 8][min(3, Math.floor(bi / 2))], idx = Math.floor(bi * rate) * 1 + min(3, Math.floor(bi / 2)) * 1000; if (idx !== s.last) { s.last = idx; s.n++; clickNow = true; } o.hr = [7, clickNow ? 7.5 : 6]; o.nod = S(t * rate * 3) * 0.12; }
       const m = man({ x, f, ...o }), cl = [m.hR[0] + 1, m.hR[1] - 2], smoking = t >= tE;
       if (t < tE + 3.4) L.push({ d: `M${P(cl[0] - 3, cl[1] - 3)}h6v6h-6zM${P(cl[0], cl[1] - 3)}v-2`, w: 1.2 });
       else if (t < tE + 4.4) { const u = t - tE - 3.4; L.push({ d: `M${P(x0 + 9, min(G - 3, G - 22 + 200 * u * u))}h6v4h-6z` }); }
       else L.push({ d: `M${P(x0 + 9, G - 3)}h6v3h-6z` });
       L.push({ d: m.d });
       if (t >= t0 && t < tE + 3.4) T.push({ t: smoking ? (Math.floor(t * 6) % 2 ? '8888' : 'ERR') : String(s.n).padStart(4, '0'), x: cl[0], y: cl[1] - 12, s: 10, c: '#7dd3fc', w: 600 });
-      if (clickNow && t - t0 < 6 * b) T.push({ t: 'click', x: cl[0] + 14, y: cl[1] + 2, s: 7, o: 0.6 });
+      if (clickNow && t - t0 < 4 * b) T.push({ t: 'click', x: cl[0] + 14, y: cl[1] + 2, s: 7, o: 0.6 });
       if (smoking && t < tE + 4.4) { let sd = ''; for (let i = 0; i < 3; i++) { const ph = ((t - tE) * 0.8 + i / 3) % 1, sx = cl[0] + S(ph * 9 + i) * 4, sy = cl[1] - 6 - ph * 34; sd += `M${P(sx, sy)}q3 -3 0 -6q-3 -3 0 -6`; } L.push({ d: sd, s: '#9aa3ad', w: 1.4 }); }
-      if (t > tE + 0.6 && t < tE + 3.4) say = 1;
+      if (t > tE + 0.3 && t < tE + 3.4) say = 1;
       return { L, T, names: [['SNOOPY', x]], say: say ? sayAt(m, k.line('say')) : null, done: t > tE + 3.4 && x < -40 };
     } };
 
@@ -666,22 +666,6 @@
       return { L, T, names: [['OATIE MAN', bx]], say, done: t > 10 };
     } };
 
-  // FRANKIE: rides Tiger Baby across the strip like a bucking bronco, waving his saucepan.
-  ACTS.rodeo = { agent: 'FRANKIE', init: k => ({ cross: clamp(k.W / 110, 6, 11) }),
-    frame(t, k, s) {
-      const L = [], T = [], h = host(), W = k.W, sc = 2.4;
-      const cx = -60 + (W + 120) * t / s.cross, buck = S(t * 8) * 16, hop = abs(S(t * 8)) * 8, g = G - hop;
-      const tf = `rotate(${n1(buck)} ${n1(cx)} ${n1(g - 10)})`;
-      const back = [cx - 2, g - 9 * sc - 3];
-      const fr = h.famFig(back[0], back[1] + 14, 0.72, 0, { tuft: 1, arms: 'up' });
-      const pan = `M${P(back[0] - 8, back[1] - 34)}a5 2 0 1 0 10 0a5 2 0 1 0 -10 0M${P(back[0] - 3, back[1] - 34)}l-9 -3`;
-      L.push({ d: catD(cx, g, 1, t * 14, sc, { tiger: 1 }), tf, w: 1.6 });
-      L.push({ d: fr.d + pan, tf });
-      if (t > 1 && t < 3.6) T.push({ t: k.line('say'), x: clamp(cx, 90, W - 90), y: back[1] - 50, s: 9, w: 600 });
-      if (Math.floor(t * 2) % 3 === 0) T.push({ t: 'yee-haw', x: cx - 30, y: g - 50, s: 7, o: 0.6 });
-      return { L, T, names: [['FRANKIE', cx - 34], ['TIGER BABY', cx + 34]], say: null, done: cx > W + 60 };
-    } };
-
   // GCHQ: a cardboard box creeps across. It freezes when the music "stops", with a red "!" over it.
   ACTS.box = { agent: 'GCHQ', init: () => ({}),
     frame(t, k) {
@@ -721,54 +705,50 @@
       return { L, T, names: [['CODPIECE', x], ['MR. PARTICULAR', px]].filter(n => n[1] != null), say, done: t > 11.4 && x > k.W + 40 };
     } };
 
-  // LLOYD: the laser show. Sets a small projector on the floor; a fan of beams sweeps on the beat, locks into a turning
-  // cone that flashes on every kick, collapses to one beam and goes out. He packs up and walks off.
-  ACTS.haircut = { agent: 'LLOYD', init: k => ({ x0: spot(k.W, 0.36, 60, 200) }),
+  // LLOYD: the laser show, with the same laser head as his ballroom rig on the agents page. He sets it on a stand; it
+  // throws coloured beams down onto the floor, sweeping further and flashing on the kick, the colours changing every
+  // few seconds (red; green and blue; everything), then it goes out and he packs up.
+  ACTS.haircut = { agent: 'LLOYD', init: k => ({ x0: spot(k.W, 0.3, 60, 220), mode: Math.floor(Math.random() * 3) }),
     frame(t, k, s) {
-      const L = [], T = [], x0 = s.x0, b = k.beat, ex = x0 + 18, ey = G - 7; let x = x0, f = 1, o = {}, say = null;
-      const tOn = 2.8, tLock = 6.4, tOut = 10.6, tPack = 11.4;
-      if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); o.hr = [9, 7]; }
-      else if (t < tOn) { o.lean = 0.75 * S(seg(t, 2.2, tOn) * PI); o.HR = [ex - 2, ey - 2]; }
-      else if (t < tOut) { o.hl = [-5, 5]; o.hr = [5, 4]; o.edl = -1; o.edr = 1; o.nod = ((t / b) % 1) < 0.3 ? 0.2 : 0; }   // arms folded, nodding to it
-      else if (t < tPack) { o.lean = 0.75 * S(seg(t, tOut, tPack) * PI); o.HR = [ex - 2, ey - 2]; }
-      else { x = x0 + (t - tPack) * 60; Object.assign(o, walk((t - tPack) * 9)); o.hr = [9, 7]; }
+      const L = [], T = [], x0 = s.x0, b = k.beat, hx = x0 + 22, hy = G - 40; let x = x0, f = 1, o = {}, say = null;
+      const tOn = 2.6, tOut = 9.6, tPack = 10.4;
+      if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); o.hr = [9, 0]; }
+      else if (t < tOn) { o.HR = [hx - 3, hy + 1]; }
+      else if (t < tOut) { o.hl = [-5, 5]; o.hr = [5, 4]; o.edl = -1; o.edr = 1; o.nod = ((t / b) % 1) < 0.3 ? 0.2 : 0; }
+      else if (t < tPack) { o.HR = [hx - 3, hy + 1]; }
+      else { x = x0 - (t - tPack) * 60; f = -1; Object.assign(o, walk((t - tPack) * 9)); o.hr = [-9, 0]; }
       const m = man({ x, f, ...o });
       L.push({ d: m.d });
-      // the projector: on the floor until he picks it up again
-      const px = t < 2.6 ? m.hR[0] + 2 : t < tPack + 0.2 ? ex : m.hR[0] + 2, py = t < 2.6 || t >= tPack + 0.2 ? m.hR[1] + 4 : ey + 5;
-      L.push({ d: `M${P(px - 6, py)}h12v-6h-12zM${P(px + 6, py - 3)}h2`, w: 1.3 });
-      // the beams
+      const onStand = t >= 2.2 && t < tPack, H0 = onStand ? [hx, hy] : [m.hR[0] + 3 * f, m.hR[1] - 2];
+      if (onStand) L.push({ d: `M${P(hx - 9, G)}L${P(hx, G - 16)}L${P(hx + 9, G)}M${P(hx, G - 16)}V${n1(hy + 3)}`, w: 1.2 });
+      L.push({ d: `M${P(H0[0] - 5, H0[1] - 2)}h10v7h-10z`, w: 1.3 });                                   // the laser head, as in the ballroom
       if (t > tOn && t < tOut + 0.3) {
-        const on = ease(seg(t, tOn, tOn + 0.4)), off = 1 - ease(seg(t, tOut - 0.6, tOut + 0.2)), ph = t / b, kick = Math.exp(-((ph % 1) * 6));
-        const lock = ease(seg(t, tLock, tLock + 1)), N = 9, beams = [];
-        for (let i = 0; i < N; i++) {
-          const u = i / (N - 1) - 0.5;
-          const fan = -PI / 2 + u * 1.9 * on + S(ph * PI * 0.5) * 0.55;                     // the fan sweeps left and right with the bars
-          const cone = -PI / 2 + S(i / N * PI * 2 + t * 1.6) * 0.42;                          // the cone: beams round a turning circle
-          const collapse = ease(seg(t, tOut - 1.2, tOut - 0.6));
-          beams.push(lerp(lerp(fan, cone, lock), -PI / 2, collapse));
+        const on = ease(seg(t, tOn, tOn + 0.35)) * (1 - ease(seg(t, tOut - 0.4, tOut + 0.2)));
+        const ph = t / b, kick = Math.exp(-((ph % 1) * 6)), E = 0.5 + 0.3 * S(t * 0.7), reach = 0.5 + 0.75 * E + 0.2 * kick;
+        const COL = ['#ff2a2a', '#37ff7a', '#36c9ff', '#ff48e0', '#ffe23b'], mode = (s.mode + Math.floor((t - tOn) / 2.4)) % 3;
+        const wash = mode === 0 ? 'rgba(255,40,40,' : mode === 1 ? 'rgba(55,255,150,' : 'rgba(255,70,225,';
+        L.push({ d: `M0 0H${k.W}V${H}H0Z`, s: 'none', f: wash + n1((0.03 + 0.06 * kick) * on) + ')' });       // the colour wash
+        const ex = hx + 5, ey = hy + 1, n = mode === 2 ? 4 : 3, cx = hx + 40;
+        for (let j = 0; j < n; j++) {
+          const p = ph * (0.8 + j * 0.25) * 0.9 + j * 2.3;
+          const tx = clamp(cx + S(p) * min(k.W * 0.42, 340) * reach, 10, k.W - 10), ty = H - 6 + C(p * 1.3) * 4;
+          const col = mode === 0 ? COL[0] : mode === 1 ? COL[1 + j % 2] : COL[j % COL.length];
+          const a = Math.atan2(ty - ey, tx - ex), wv = (5 + 6 * E + 5 * kick), nx = -S(a) * wv, ny = C(a) * wv;
+          L.push({ d: poly([[ex, ey], [tx + nx, ty + ny], [tx - nx, ty - ny]]), s: 'none', f: col, o: (0.12 + 0.1 * kick) * on });          // the cone
+          L.push({ d: `M${P(ex, ey)}L${P(tx, ty)}`, s: col, w: 1 + 0.6 * E + 1.4 * kick, o: min(1, 0.55 + 0.4 * E + 0.4 * kick) * on }); // the hot core
+          L.push({ d: `M${P(tx - 6 - 4 * kick, ty)}a${n1(6 + 4 * kick)} ${n1(2 + kick)} 0 1 0 ${n1(12 + 8 * kick)} 0a${n1(6 + 4 * kick)} ${n1(2 + kick)} 0 1 0 ${n1(-12 - 8 * kick)} 0`, s: 'none', f: col, o: (0.35 + 0.4 * kick) * on });   // where it lands
         }
-        const len = 420, bright = (0.55 + 0.45 * kick * lock) * off * on;
-        let d1 = '', d2 = '', d3 = '';
-        for (const a of beams) {
-          const p1 = [ex + C(a) * len * 0.2, ey + S(a) * len * 0.2], p2 = [ex + C(a) * len * 0.5, ey + S(a) * len * 0.5], p3 = [ex + C(a) * len, ey + S(a) * len];
-          d1 += `M${P(ex, ey - 2)}L${P(...p1)}`; d2 += `M${P(...p1)}L${P(...p2)}`; d3 += `M${P(...p2)}L${P(...p3)}`;
-        }
-        L.push({ d: d1 + d2, s: '#33e6ff', w: 4, o: 0.12 * bright });                         // a soft glow round the lower beams
-        L.push({ d: d1, s: '#7df0ff', w: 1.1, o: bright });
-        L.push({ d: d2, s: '#7df0ff', w: 1, o: 0.6 * bright });
-        L.push({ d: d3, s: '#7df0ff', w: 0.9, o: 0.25 * bright });                             // fading out as they rise
-        L.push({ d: circ(ex, ey - 2, 2.2 + kick * 1.5 * lock), s: 'none', f: '#e8fdff', o: bright });
+        L.push({ d: circ(ex, ey, 2 + kick * 1.4), s: 'none', f: '#fff', o: on });
       }
-      if (t > tOn + 0.2 && t < tOn + 2) say = sayAt(m, k.line('say'));
-      return { L, T, names: [['LLOYD', x]], say, done: t > tPack && x > k.W + 40 };
+      if (t > tOn + 0.2 && t < tOn + 1.8) say = sayAt(m, k.line('say'));
+      return { L, T, names: [['LLOYD', x]], say, done: t > tPack && x < -40 };
     } };
 
   // BORING: files one form. The pile grows every beat until it topples on him. A hand pokes out and stamps APPROVED.
   ACTS.forms = { agent: 'BORING', init: k => ({ x0: spot(k.W, 0.4, 60, 170), mound: Array.from({ length: 34 }, () => [(Math.random() - 0.5) * 50, -Math.random() * 22, (Math.random() - 0.5) * 1.6]) }),
     frame(t, k, s) {
       const L = [], T = [], x0 = s.x0, b = k.beat, dx = x0 + 24, top = G - 16; let x = x0, o = {}, say = null, show = true;
-      const tG = 2.4, n = t < tG ? 0 : min(22, Math.floor((t - tG) / b) * 2 + 1), tFall = tG + 10 * b + 0.3, fall = ease(seg(t, tFall, tFall + 0.5));
+      const tG = 2.4, n = t < tG ? 0 : min(16, Math.floor((t - tG) / b) * 3 + 1), tFall = tG + 7 * b + 0.3, fall = ease(seg(t, tFall, tFall + 0.5));
       if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); }
       else if (t < tFall) { const ph = ((t - tG) / b) % 1; o.HR = [dx - 2, ph < 0.3 ? G - 34 : top - 4]; }
       if (t > tFall + 0.35) show = false;
@@ -795,12 +775,12 @@
   ACTS.robot = { agent: 'ENGINEER', init: k => ({ x0: spot(k.W, 0.35, 60, 180), headT: 0 }),
     frame(t, k, s) {
       const L = [], T = [], x0 = s.x0, xr = x0 + 44, b = k.beat; let x = x0, o = {}, say = null;
-      const tB = 2.4, parts = t < tB ? 0 : min(5, Math.floor((t - tB) / b) + 1), tD = tB + 5 * b, tPop = tD + 4;
+      const tB = 2.4, parts = t < tB ? 0 : min(5, Math.floor((t - tB) / b) + 1), tD = tB + 5 * b, tPop = tD + 2.6;
       if (t < 2.2) { x = lerp(-50, x0, t / 2.2); Object.assign(o, walk(t * 9)); }
       else if (t < tD) { const ph = ((t - tB) / b) % 1; o.hr = ph < 0.3 ? [8, -10] : [12, 2]; if (ph < 0.15 && parts) T.push({ t: 'clonk', x: xr, y: G - 50, s: 7, o: 0.7 }); }
       else if (t > tPop + 0.4 && t < tPop + 3) { o.HR = [x0 + 2, G - 38]; }                       // facepalm
       else if (t > tPop + 3) { x = x0 - (t - tPop - 3) * 55; o.f = -1; Object.assign(o, walk((t - tPop - 3) * 9)); }
-      if (t > tD + 0.5 && t < tD + 2.6) say = 1;
+      if (t > tD + 0.3 && t < tD + 2.4) say = 1;
       const m = man({ x, ...o });
       L.push({ d: m.d }); L.push({ d: hardHat(m), s: '#facc15', w: 1.8 });
       // the robot: legs, body, arms, head, antenna; dancing stiffly and slightly off the beat once built
@@ -921,7 +901,7 @@
   // ARAGON (Wifeo's cat): strolls along the top of the waveform knocking things off it, one at a time, looking at you each time.
   ACTS.aragon = { agent: 'WIFEO', init: k => {
       const pts = wavePts(k.W, G - 34, 26, 0), xs = [0.3, 0.52, 0.74].map(f => k.W * f), sched = []; let tt = 0.4, px = -30;
-      xs.forEach(x => { tt += (x - 18 - px) / 120; sched.push({ x, arrive: tt }); tt += 2; px = x - 18; });
+      xs.forEach(x => { tt += (x - 18 - px) / 120; sched.push({ x, arrive: tt }); tt += 1.4; px = x - 18; });
       return { pts, items: xs.map((x, i) => ({ x, kind: ['mug', 'glass', 'man'][i], y: yAt(pts, x) })), sched, end: tt };
     },
     frame(t, k, s) {
@@ -929,15 +909,15 @@
       L.push({ d: smooth(pts), s: 'rgba(255,255,255,.55)', w: 1.2, o: fade });
       // where the cat is: walking between items, stopping 2 s at each
       let cx = -30, stop = -1, local = 0;
-      for (let i = 0; i < s.sched.length; i++) { const sc = s.sched[i], prevX = i ? s.sched[i - 1].x - 18 : -30, startT = sc.arrive - (sc.x - 18 - prevX) / 120; if (t >= startT && t < sc.arrive) { cx = lerp(prevX, sc.x - 18, (t - startT) / (sc.arrive - startT)); break; } if (t >= sc.arrive && t < sc.arrive + 2) { cx = sc.x - 18; stop = i; local = t - sc.arrive; break; } cx = sc.x - 18; }
+      for (let i = 0; i < s.sched.length; i++) { const sc = s.sched[i], prevX = i ? s.sched[i - 1].x - 18 : -30, startT = sc.arrive - (sc.x - 18 - prevX) / 120; if (t >= startT && t < sc.arrive) { cx = lerp(prevX, sc.x - 18, (t - startT) / (sc.arrive - startT)); break; } if (t >= sc.arrive && t < sc.arrive + 1.4) { cx = sc.x - 18; stop = i; local = t - sc.arrive; break; } cx = sc.x - 18; }
       if (t > s.end) cx = s.sched[s.sched.length - 1].x - 18 + (t - s.end - 2) * 120 * (t > s.end + 2 ? 1 : 0);
       const cy = yAt(pts, cx), moving = stop < 0 && !(t > s.end && t < s.end + 2);
       L.push({ d: catD(cx, cy, 1, moving ? t * 14 : 0, 1.4), w: 1.6 });
-      if (stop >= 0 && local > 0.2 && local < 1.1) { L.push({ d: `M${P(cx + 13, cy - 18)}h.1M${P(cx + 16.5, cy - 18)}h.1`, w: 2 }); }  // looks right at you
-      if (stop >= 0 && local > 1 && local < 1.4) L.push({ d: `M${P(cx + 8, cy - 9)}l7 -4`, w: 1.5 });                        // the paw
+      if (stop >= 0 && local > 0.1 && local < 0.7) { L.push({ d: `M${P(cx + 13, cy - 18)}h.1M${P(cx + 16.5, cy - 18)}h.1`, w: 2 }); }  // looks right at you
+      if (stop >= 0 && local > 0.6 && local < 0.95) L.push({ d: `M${P(cx + 8, cy - 9)}l7 -4`, w: 1.5 });                        // the paw
       // the things on the ledge: fall when the paw gets them
       s.items.forEach((it, i) => {
-        const knock = s.sched[i].arrive + 1.2, u = t - knock; let ix = it.x, iy = it.y, ang = 0;
+        const knock = s.sched[i].arrive + 0.8, u = t - knock; let ix = it.x, iy = it.y, ang = 0;
         if (u > 0) { ix = it.x + u * 30; iy = min(G - 1, it.y + 160 * u * u - 20 * u); ang = min(u, 0.6) * 300; }
         let dd;
         if (it.kind === 'mug') dd = `M${P(ix - 3, iy)}v-7h6v7zM${P(ix + 3, iy - 5)}q3 0 3 2.5q0 2.5 -3 2.5`;
@@ -980,14 +960,14 @@
   // all the way off. Acts not listed end by themselves. Then anything still long plays a little faster (see play()).
   const CUT = {
     torch: () => 12.8, smoke: () => 13, frisbee: () => 13.4, morse: (k, s) => 3 + s.msg.length * k.beat + 1.8,
-    scaffold: k => 2.4 + 5 * k.beat + 2.4 + 2 + 0.8 + 2.8, snooze: (k, s) => (s.wake || 7) + 4.4, tape: () => 12.6, bouncers: () => 15.6,
-    clicker: k => 2.6 + 12 * k.beat + 3.4, spinner: () => 10.4, fishing: () => 11.6, chart: () => 11, airhorn: () => 9.8,
-    fire: () => 11, baywatch: () => 12, windmill: () => 11.2, haircut: () => 11.6, forms: k => 2.4 + 10 * k.beat + 0.3 + 4,
-    robot: k => 2.4 + 5 * k.beat + 4 + 3, banana: (k, s) => 4.6 + (k.W + 30 - s.xb) / 130 + 3, bowl: () => 8.6, whale: () => 13.2,
-    aragon: (k, s) => s.end + 1.6
+    scaffold: k => 2.4 + 5 * k.beat + 1.6 + 1.4 + 0.8 + 2.4, snooze: (k, s) => (s.wake || 7) + 4.4, tape: () => 12.6, bouncers: () => 12,
+    clicker: k => 2.6 + 8 * k.beat + 2.6, spinner: () => 10.4, fishing: () => 11.6, chart: () => 11, airhorn: () => 9.8,
+    fire: () => 11, baywatch: () => 12, windmill: () => 11.2, haircut: () => 10.8, forms: k => 2.4 + 7 * k.beat + 0.3 + 3.4,
+    robot: k => 2.4 + 5 * k.beat + 2.6 + 2.4, banana: (k, s) => 4.6 + (k.W + 30 - s.xb) / 130 + 3, bowl: () => 8.6, whale: () => 13.2,
+    aragon: (k, s) => s.end + 1.4
   };
   // ── playing them ─────────────────────────────────────────────────────
-  const MAXLEN = 9;                                                              // seconds: James likes them short
+  const MAXLEN = 7;                                                              // seconds: James likes them short
   let lastAct = -1e9, current = null;
   function play(id, force) {
     const h = host(), sm = SM(), A = ACTS[id], el = document.getElementById('acts');
@@ -995,7 +975,7 @@
     if (!force && (!h.musicOn() || h.calm() || !h.ready() || !sm.here(id))) return false;
     if (force && !sm.on(id)) return false;
     h.setBusy(true); lastAct = performance.now();
-    const W = innerWidth, lines = {}, beat0 = clamp(h.beat() || 0.48, 0.3, 0.9), sp = clamp(measure(id, beat0, W) / MAXLEN, 1, 1.5);   // long acts play faster, so none outstays its welcome
+    const W = innerWidth, lines = {}, beat0 = clamp(h.beat() || 0.48, 0.3, 0.9), sp = clamp(measure(id, beat0, W) / MAXLEN, 1, 1.75);   // long acts play faster, so none outstays its welcome
     const k = { W, beat: beat0 * sp, line: key => (key in lines ? lines[key] : (lines[key] = sm.say(id, key) || '')) };
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="lp"></g><g class="lt"></g></svg><div class="fb"></div>`;
     const gp = el.querySelector('.lp'), gt = el.querySelector('.lt'), bub = el.querySelector('.fb'), paths = [], texts = [];
