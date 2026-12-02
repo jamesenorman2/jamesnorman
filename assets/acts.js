@@ -979,9 +979,9 @@
     if (!force && (!h.musicOn() || h.calm() || !h.ready() || !sm.here(id))) return false;
     if (force && !sm.on(id)) return false;
     h.setBusy(true); lastAct = performance.now();
-    const W = innerWidth, lines = {}, beat0 = clamp(h.beat() || 0.48, 0.3, 0.9), sp = clamp(measure(id, beat0, W) / MAXLEN, 1, 1.75);   // long acts play faster, so none outstays its welcome
+    const F = h.fig || 1, W = innerWidth / F, lines = {}, beat0 = clamp(h.beat() || 0.48, 0.3, 0.9), sp = clamp(measure(id, beat0, W) / MAXLEN, 1, 1.75);   // long acts play faster, so none outstays its welcome
     const k = { W, beat: beat0 * sp, line: key => (key in lines ? lines[key] : (lines[key] = sm.say(id, key) || '')) };
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="lp"></g><g class="lt"></g></svg><div class="fb"></div>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMax meet" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="lp"></g><g class="lt"></g></svg><div class="fb"></div>`;
     const gp = el.querySelector('.lp'), gt = el.querySelector('.lt'), bub = el.querySelector('.fb'), paths = [], texts = [];
     const st = A.init(k) || {}, T0 = performance.now();
     el.classList.add('on'); current = id;
@@ -1003,20 +1003,20 @@
       Ts.forEach((x, i) => {
         const e = texts[i] || (texts[i] = gt.appendChild(document.createElementNS(NS, 'text')));
         if (e.textContent !== x.t) e.textContent = x.t;
-        e.setAttribute('x', n1(x.x)); e.setAttribute('y', n1(x.y)); e.setAttribute('font-size', x.s || 8); e.setAttribute('fill', x.c || '#fff'); e.setAttribute('stroke', 'none');
+        e.setAttribute('x', n1(x.x)); e.setAttribute('y', n1(x.y)); e.setAttribute('font-size', (x.s || 8) * (0.9 / F)); e.setAttribute('fill', x.c || '#fff'); e.setAttribute('stroke', 'none');
         e.setAttribute('font-family', 'IBM Plex Mono, monospace'); e.style.whiteSpace = 'pre'; e.setAttribute('text-anchor', x.a || 'middle'); e.setAttribute('opacity', x.o == null ? 1 : x.o); e.setAttribute('font-weight', x.w || 400);
         if (x.tf) e.setAttribute('transform', x.tf); else e.removeAttribute('transform');
       });
       for (let i = Ts.length; i < texts.length; i++) texts[i].textContent = '';
       const sy = fr.say;
-      if (sy && sy[0]) { if (bub.textContent !== sy[0]) bub.textContent = sy[0]; const hw = bub.offsetWidth / 2 + 8; bub.style.left = clamp(sy[1], hw, W - hw) + 'px'; bub.style.top = max(14, sy[2]) + 'px'; bub.classList.add('on'); }
+      if (sy && sy[0]) { if (bub.textContent !== sy[0]) bub.textContent = sy[0]; const hw = bub.offsetWidth / 2 + 8; bub.style.left = clamp(sy[1] * F, hw, innerWidth - hw) + 'px'; bub.style.top = max(14, H * (1 - F) + sy[2] * F) + 'px'; bub.classList.add('on'); }
       else bub.classList.remove('on');
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
     return true;
   }
-  function measure(id, beat = 0.48, W = innerWidth) {
+  function measure(id, beat = 0.48, W = innerWidth / ((host() && host().fig) || 1)) {
     const A = ACTS[id], sm = SM(); if (!A || !sm) return 0;
     const k = { W, beat, line: key => sm.say(id, key) || '' }, st = A.init(k) || {};
     for (let t = 0; t < 40; t += 0.05) { if (CUT[id] && t > CUT[id](k, st)) return t; try { if (A.frame(t, k, st).done) return t; } catch (e) { return t; } }

@@ -97,16 +97,16 @@
   .peek.on{opacity:1;transform:none}
   .peek .bub{font-size:.72rem;letter-spacing:.04em;color:#fff;background:#000;border:1px solid #fff;border-radius:6px;padding:.32rem .6rem;white-space:nowrap;margin-bottom:7px;position:relative}
   .peek .bub::after{content:'';position:absolute;left:50%;bottom:-5px;width:8px;height:8px;background:#000;border-right:1px solid #fff;border-bottom:1px solid #fff;transform:translateX(-50%) rotate(45deg)}
-  .peek svg{width:26px;height:44px;overflow:visible}
+  .peek svg{width:19px;height:32px;overflow:visible}
   .peek .arm{transform-origin:13px 15px;animation:peekWave .45s ease-in-out infinite alternate}
   @keyframes peekWave{to{transform:rotate(-45deg)}}
   .peek .nm{font-size:.55rem;letter-spacing:.18em;color:#9a9a9a;margin-top:3px}
   body.shell-on .peek{bottom:4.8rem}
   /* the agent who brings a chair to the breakdown */
-  .chairman{position:fixed;bottom:calc(4.2rem + 4rem + .5rem);z-index:6;width:96px;height:120px;pointer-events:none;opacity:0;transition:opacity .4s}
+  .chairman{position:fixed;bottom:calc(4.2rem + 4rem + .5rem);z-index:6;width:69px;height:90px;pointer-events:none;opacity:0;transition:opacity .4s}
   .chairman.on{opacity:1}
-  .chairman svg{position:absolute;left:0;bottom:0;width:96px;height:96px;overflow:visible}
-  .chairman .bub{position:absolute;bottom:100px;left:50%;translate:-50% 0;font-size:.72rem;letter-spacing:.04em;color:#fff;background:#000;border:1px solid #fff;border-radius:6px;padding:.32rem .6rem;white-space:nowrap;opacity:0;transition:opacity .25s}
+  .chairman svg{position:absolute;left:0;bottom:0;width:69px;height:69px;overflow:visible}
+  .chairman .bub{position:absolute;bottom:74px;left:50%;translate:-50% 0;font-size:.72rem;letter-spacing:.04em;color:#fff;background:#000;border:1px solid #fff;border-radius:6px;padding:.32rem .6rem;white-space:nowrap;opacity:0;transition:opacity .25s}
   .chairman .bub.on{opacity:1}
   .chairman.loo{width:96px}
   .chairman .nm{position:absolute;left:50%;bottom:-13px;translate:-50% 0;font-size:.55rem;letter-spacing:.18em;color:#9a9a9a;white-space:nowrap}
@@ -323,6 +323,7 @@ const ROW_RATE = 35 * DENSE; // new lines per second while music plays: same scr
 const FFT = 2048;
 const MIN_HZ = 30, MAX_HZ = 9000;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FIG = 0.72;                                             // the size of the visiting stick men: a little bigger than the one in the corner
 
 /* ─── Canvas ─────────────────────────────────────────────── */
 const cv = document.getElementById('plot');
@@ -2837,7 +2838,7 @@ function familyParade(force) {
   const el = $('family');
   if (!el || chairBusy || calm || !SM.on('family') || (!force && !document.body.classList.contains('intro-done'))) return;
   chairBusy = true; lastFam = performance.now();
-  const W = innerWidth, G = 100, V = 125, dir = Math.random() < 0.5 ? 1 : -1, startX = dir > 0 ? -70 : W + 70, T0 = performance.now(), stopX = W * (0.3 + 0.4 * Math.random());
+  const W = innerWidth / FIG, G = 100, V = 125 / FIG, dir = Math.random() < 0.5 ? 1 : -1, startX = dir > 0 ? -70 : W + 70, T0 = performance.now(), stopX = W * (0.3 + 0.4 * Math.random());
   const cast = [{ n: 'WIFEO', sc: 1, sg: 0, o: { dress: 1, hair: 1, shades: 1 } }, { n: 'FRANKIE', sc: 0.72, sg: 46, o: { tuft: 1, shades: 1 } }, { n: 'JACK MAN', sc: 0.72, sg: 80, o: { cap: 1, shades: 1 } },
     { n: 'OATIE MAN', sc: 0.52, sg: 112, o: { baby: 1, shades: 1 } }, { n: 'ARAGON', cat: 1, sg: 142 }, { n: 'TIGER BABY', cat: 1, sg: 172 },
     { n: 'NORMAL', sc: 1, sg: 0, from: 1, o: { shades: 1 } }];            // a crew walk: everyone in shades, in step. (No headphones on Daddy.)
@@ -2846,7 +2847,7 @@ function familyParade(force) {
   { const dd = cast[6]; dd.start = dir > 0 ? W + 70 : -70; dd.sp = stopX + dir * 46; dd.arr = a0 + 3.2; dd.run = a0 + 1.6; }                    // Daddy hurries on from the other side, holding a record, just after they start asking where he is
   const S = { find: SM.say('family', 'find'), kiss: SM.say('family', 'kisses'), d1: SM.say('family', 'daddy1'), d2: SM.say('family', 'daddy2'), d3: SM.say('family', 'daddy3'), love: SM.say('family', 'love'), silly: SM.say('family', 'silly'), baby: SM.say('family', 'baby'), rec: SM.say('family', 'record') };
   const talk = [[0, a0 + 0.2, a0 + 2.2, S.find], [1, a0 + 2.3, a0 + 3.8, S.d1], [6, a0 + 3.9, a0 + 5.6, S.rec], [0, a0 + 5.6, a0 + 7, 'Crew. Let’s go.'], [3, a0 + 8, a0 + 9.4, S.baby], [1, a0 + 10, a0 + 11.8, S.love], [4, a0 + 6, a0 + 7.2, '♥']];
-  el.innerHTML = `<svg viewBox="0 0 ${W} 120" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">` + cast.map((c, i) => `<path class="p${i}"/><text class="n${i}" fill="#fff" stroke="none" font-size="7" font-family="IBM Plex Mono, monospace" text-anchor="middle" opacity=".55">${c.n}</text>`).join('') +
+  el.innerHTML = `<svg viewBox="0 0 ${W} 120" preserveAspectRatio="xMinYMax meet" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">` + cast.map((c, i) => `<path class="p${i}"/><text class="n${i}" fill="#fff" stroke="none" font-size="9" font-family="IBM Plex Mono, monospace" text-anchor="middle" opacity=".55">${c.n}</text>`).join('') +
     Array.from({ length: 16 }, (_, k) => `<text class="h${k}" fill="#fff" stroke="none" font-size="11" text-anchor="middle"></text>`).join('') + '</svg>' + cast.map((c, i) => `<div class="fb b${i}"></div>`).join('');
   const P = cast.map((c, i) => el.querySelector('.p' + i)), N = cast.map((c, i) => el.querySelector('.n' + i)), B = cast.map((c, i) => el.querySelector('.b' + i)), Hh = Array.from({ length: 16 }, (_, k) => el.querySelector('.h' + k));
   el.classList.add('on');
@@ -2890,7 +2891,7 @@ function familyParade(force) {
       N[i].setAttribute('x', x); N[i].setAttribute('y', 114 + (i % 2) * 7);
     });
     B.forEach(b => b.classList.remove('on'));
-    talk.forEach(([w, from, to, txt]) => { if (t > from && t < to && txt) { const b = B[w]; if (b.textContent !== txt) b.textContent = txt; b.style.left = Math.max(95, Math.min(W - 95, xs[w])) + 'px'; b.style.top = (tops[w] - 9) + 'px'; b.classList.add('on'); } });
+    talk.forEach(([w, from, to, txt]) => { if (t > from && t < to && txt) { const b = B[w]; if (b.textContent !== txt) b.textContent = txt; b.style.left = Math.max(95, Math.min(innerWidth - 95, xs[w] * FIG)) + 'px'; b.style.top = (120 * (1 - FIG) + (tops[w] - 9) * FIG) + 'px'; b.classList.add('on'); } });
     const wx = xs[0], kissT = t - (a0 + 3.4);                                                   // the kisses float off towards wherever James might be
     const dT = t - (a0 + 3.6);                                                                   // Daddy: "I love you boys, I love you babe!", and hearts for everyone
     Hh.forEach((h, k) => {
@@ -2916,7 +2917,7 @@ function sansRun(force) {
   const el = $('sansRun');
   if (!el || chairBusy || calm || !sansHere() || (!force && !document.body.classList.contains('intro-done'))) return;
   chairBusy = true; lastSans = performance.now();
-  const W = innerWidth, G = 250, T0 = performance.now(), cx = Math.max(90, Math.min(W - 200, W * 0.38)), xw = Math.max(cx + 120, W - (W < 560 ? 80 : 120)), bw = Math.min(70, W - xw - 6), BH = 205;
+  const W = innerWidth / FIG, G = 250, T0 = performance.now(), cx = Math.max(90, Math.min(W - 200, W * 0.38)), xw = Math.max(cx + 120, W - (W < 560 ? 80 : 120)), bw = Math.min(70, W - xw - 6), BH = 205;
   const tRun = 2.2, tDance = tRun + 6, tShout = tDance + 1.8, tGo = tShout + 1.8, tClimb = tGo + 3.6, tRoof = tClimb + 2, END = tRoof + 1.2;
   const S = Math.sin, C = Math.cos, pt = (a, b) => `${a.toFixed(1)} ${b.toFixed(1)}`;
   const limb = (a, k, f) => `M${pt(...a)}L${pt(...k)}L${pt(...f)}`;
@@ -2924,10 +2925,10 @@ function sansRun(force) {
   const shorts = (hx, hy) => `M${pt(hx - 4.2, hy - 1)}L${pt(hx + 4.2, hy - 1)}L${pt(hx + 4.8, hy + 6)}L${pt(hx + 0.6, hy + 6)}L${pt(hx, hy + 3)}L${pt(hx - 0.6, hy + 6)}L${pt(hx - 4.8, hy + 6)}Z`;
   let bd = ''; for (let k = 0; k <= 1; k++) bd += ''; 
   const building = `M${xw} ${G}V${G - BH}H${xw + bw}V${G}` + Array.from({ length: 9 }, (_, r) => Array.from({ length: Math.max(2, Math.floor(bw / 22)) }, (_, c) => `M${xw + 8 + c * 22} ${G - 24 - r * 21}h10v12h-10z`).join('')).join('') + `M${xw - 4} ${G - BH}H${xw + bw + 4}`;
-  el.innerHTML = `<svg viewBox="0 0 ${W} 260" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${building}" opacity=".75" stroke-width="1.2"/><path class="sf"/><path class="ss" fill="#e11d2e" stroke="#ff4d5e"/><text class="sn" fill="#fff" stroke="none" font-size="7" font-family="IBM Plex Mono, monospace" text-anchor="middle" opacity=".6">SANASSI</text></svg><div class="fb sb"></div>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} 260" preserveAspectRatio="xMinYMax meet" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${building}" opacity=".75" stroke-width="1.2"/><path class="sf"/><path class="ss" fill="#e11d2e" stroke="#ff4d5e"/><text class="sn" fill="#fff" stroke="none" font-size="7" font-family="IBM Plex Mono, monospace" text-anchor="middle" opacity=".6">SANASSI</text></svg><div class="fb sb"></div>`;
   const F = el.querySelector('.sf'), SH = el.querySelector('.ss'), N = el.querySelector('.sn'), B = el.querySelector('.sb');
   el.classList.add('on'); el.style.opacity = 1;
-  const say = (txt, x, y) => { if (B.textContent !== txt) B.textContent = txt; B.style.left = Math.max(70, Math.min(W - 70, x)) + 'px'; B.style.top = y + 'px'; B.classList.toggle('on', !!txt); B.style.fontWeight = txt === 'SEVEN MORE.' ? '600' : '400'; B.style.fontSize = txt === 'SEVEN MORE.' ? '1.05rem' : '.72rem'; };
+  const say = (txt, x, y) => { if (B.textContent !== txt) B.textContent = txt; B.style.left = Math.max(70, Math.min(innerWidth - 70, x * FIG)) + 'px'; B.style.top = (260 * (1 - FIG) + y * FIG) + 'px'; B.classList.toggle('on', !!txt); B.style.fontWeight = txt === 'SEVEN MORE.' ? '600' : '400'; B.style.fontSize = txt === 'SEVEN MORE.' ? '1.05rem' : '.72rem'; };
   const tick = () => {
     const t = (performance.now() - T0) / 1000;
     if (t > END) { el.classList.remove('on'); chairBusy = false; el.innerHTML = ''; return; }
@@ -2968,7 +2969,7 @@ setInterval(() => { if (!chairBusy && performance.now() - lastSans > 200000 && p
 window.JN_sanassi = () => { chairBusy = false; sansRun(true); };
 
 // what the stage acts (assets/acts.js) need from this page
-window.JN_host = { famFig, musicOn: () => !!musicOn(), busy: () => chairBusy, setBusy: v => { chairBusy = v; }, calm: () => calm,
+window.JN_host = { fig: FIG, famFig, musicOn: () => !!musicOn(), busy: () => chairBusy, setBusy: v => { chairBusy = v; }, calm: () => calm,
   ready: () => document.body.classList.contains('intro-done'), peekAgo: () => performance.now() - lastPeek, beat: () => (window.JN_BEAT ? window.JN_BEAT().period : 0.48) };
 window.JN_cat = () => { chairBusy = false; catStroke(true); };
 window.JN_pot = () => { chairBusy = false; potDrum(true); };
@@ -3139,7 +3140,7 @@ requestAnimationFrame(frame);
 startSoundCloud();
 })();
 </script>
-<script src="/assets/acts.js?v=10"></script>
+<script src="/assets/acts.js?v=11"></script>
 <script src="/assets/config.js"></script>
 <script src="/assets/konami.js"></script>
 </body>
