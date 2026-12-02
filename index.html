@@ -209,7 +209,7 @@
   @media(max-width:700px){nav.site{gap:.15rem 1.1rem}nav.site a{font-size:.74rem;letter-spacing:.2em}}
   nav.site a:hover{color:#fff}
   /* the switch: music playing = James Normal (Music, Agents, Bar, About); otherwise James Norman (Blog, About). About shows the matching side. */
-  body:not(.music-on) nav.site a.mus,body.music-on nav.site a.wrk{display:none}
+  body:not(.music-on) nav.site a.mus,body.music-on nav.site a.wrk,body:not(.music-on) .intro nav a.mus,body.music-on .intro nav a.wrk{display:none}   /* the opening tabs too */
   /* with no music: no stick men, no track or who picked it, and the play and skip buttons sit in the bottom corners; press play and they glide up */
   body:not(.music-on) .stickbtn,body:not(.music-on) #acts,body:not(.music-on) .family,body:not(.music-on) .chairman,body:not(.music-on) .peek,body:not(.music-on) .argon,body:not(.music-on) .bigplay{display:none!important}
   body:not(.music-on) .bottom .right,body:not(.music-on) #scrub{visibility:hidden}
@@ -256,10 +256,10 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 <div class="intro" id="intro" aria-label="James Norman">
   <h1 class="name">James <i>Norman</i></h1>
   <nav aria-label="Sections">
-    <a href="/music/" style="animation-delay:2.40s,9.40s">Music</a>
-    <a href="/night-shift/" style="animation-delay:2.58s,9.52s">Agents</a>
-    <a href="/bar/" style="animation-delay:2.76s,9.64s">Bar</a>
-    <a href="/blog/" style="animation-delay:2.94s,9.76s">Blog</a>
+    <a class="mus" href="/music/" style="animation-delay:2.40s,9.40s">Music</a>
+    <a class="mus" href="/night-shift/" style="animation-delay:2.58s,9.52s">Agents</a>
+    <a class="mus" href="/bar/" style="animation-delay:2.76s,9.64s">Bar</a>
+    <a class="wrk" href="/blog/" style="animation-delay:2.94s,9.76s">Blog</a>
     <a href="/about/" style="animation-delay:3.12s,9.88s">About</a>
   </nav>
 </div>
@@ -580,6 +580,7 @@ function followScore() {
     return;
   }
   // no cue sheet yet: every so often, a colour or scanner moment
+  if (source === 'idle') { if (look !== 'plain') { look = 'plain'; lookColour = null; } return; }   // no music: no colour looks, no green sheet
   if (clockT > freeLookUntil) {
     if (look === 'plain' && scene !== 'rest' && clockT < sceneEnd) { freeLookUntil = clockT + 3; return; }   // wait for a gap between effects
     if (look !== 'plain') { look = 'plain'; lookColour = null; freeLookUntil = clockT + 25 + Math.random() * 35; }
@@ -723,7 +724,8 @@ function sampleAnalyser(row) {
 }
 
 function sampleIdle(row) {
-  row.fill(0);                // no sound playing: flat lines
+  // no sound playing: a soft, slow swell drifting through the lines (the murmuration; see updateView)
+  for (let i = 0; i < POINTS; i++) { const u = i / (POINTS - 1); row[i] = 0.05 + 0.05 * Math.sin(u * 7 + clockT * 0.5) * Math.sin(u * 3.1 - clockT * 0.27 + 1); }
   energy = 0;
 }
 
@@ -834,7 +836,7 @@ const RECT_W = 3.2, RECT_D0 = 4.6, AMP = 0.95, SHOW = Math.round(100 * DENSE);  
 let RECT_D = RECT_D0;                    // the length of the waveform: usually RECT_D0, now and then it stretches out to three times that and comes back (stretchTick)
 const stretch = { k: 0, phase: 'rest', t0: 0, next: 25 };
 function stretchTick() {
-  if (reduceMotion) { RECT_D = RECT_D0; return; }
+  if (reduceMotion || source === 'idle') { RECT_D += (RECT_D0 - RECT_D) * 0.05; stretch.phase = 'rest'; stretch.k = 0; return; }   // no stretching when there is no music
   const t = clockT - stretch.t0, ease = x => x * x * (3 - 2 * x);
   if (stretch.phase === 'rest') { stretch.k = 0; if (clockT > stretch.next) { stretch.phase = 'out'; stretch.t0 = clockT; } }
   else if (stretch.phase === 'out') { stretch.k = ease(Math.min(1, t / 5)); if (t >= 5) { stretch.phase = 'hold'; stretch.t0 = clockT; stretch.hold = 6 + Math.random() * 8; } }
@@ -959,14 +961,22 @@ function updateView(dt) {
     if (keys.has('arrowup') || keys.has('w')) view.pitch += dt * 1.2;
     if (keys.has('arrowdown') || keys.has('s')) view.pitch -= dt * 1.2;
   }
-  if (autoNow) direct(dt);
+  const resting = source === 'idle';
+  if (resting && !user) {                                                         // no music: a small murmuration, no camera moves, no zoom-ins
+    if (view.mode !== 'orbit') setMode('orbit');
+    view.dist += (9.5 - view.dist) * Math.min(1, dt * 0.6);
+    view.pitch += (0.5 - view.pitch) * Math.min(1, dt * 0.4);
+    view.yaw += dt * 0.05;
+    shape.curlTo = 0.28 * Math.sin(clockT * 0.09 + 1); shape.twistTo = 0.45 * Math.sin(clockT * 0.13); shape.rippleTo = 0.55 + 0.35 * Math.sin(clockT * 0.17);
+  }
+  else if (autoNow) direct(dt);
   else if (calm && !user) { view.yaw += dt * 0.06; shape.curlTo = 0; shape.twistTo = 0; shape.rippleTo = 0; }
   if (view.pitchSpin) { const st = Math.min(view.pitchSpin, dt * TAU / 2.2); view.pitch += st; view.pitchSpin -= st; if (view.pitchSpin < 1e-3) view.pitchSpin = 0; }
   for (const k of ['curl', 'twist', 'ripple']) shape[k] += (shape[k + 'To'] - shape[k]) * Math.min(1, dt * 0.8);
 
   const t = targets(), kk = Math.min(1, dt * (user ? 7 : 2.4));
   view.C = mix(view.C, t.C, kk); view.T = mix(view.T, t.T, kk); view.U = norm(mix(view.U, t.U, kk));
-  if (!calm) {
+  if (!calm && !resting) {
     view.zoom += ((1 + hit * 0.12 - inBreak * 0.1) - view.zoom) * Math.min(1, dt * 22);   // a soft punch, but right on the beat
     view.shake = hit * 2.5;
   } else { view.zoom = 1; view.shake = 0; }
