@@ -124,6 +124,26 @@
       "source": "/favicon.ico",
       "destination": "/favicon.svg",
       "permanent": true
+    },
+    {
+      "source": "/security/layers",
+      "destination": "/security/",
+      "permanent": true
+    },
+    {
+      "source": "/security/layers/:path*",
+      "destination": "/security/",
+      "permanent": true
+    },
+    {
+      "source": "/security/cpted",
+      "destination": "/security/",
+      "permanent": true
+    },
+    {
+      "source": "/security/cpted/:path*",
+      "destination": "/security/",
+      "permanent": true
     }
   ],
   "git": {

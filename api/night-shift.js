@@ -28,7 +28,7 @@ import { FAST, hasAI, num } from '../lib/models.js';
 const DB = 'https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1';
 const DB_KEY = 'sb_publishable_hc4qj9_jLSC388ntEKhaLA_RBlGvA1v';
 const SITE = (process.env.SITE_URL || 'https://www.jamesnorman.co.uk').replace(/\/$/, '');
-const PAGES = ['/', '/music/', '/security/', '/security/layers/', '/security/cpted/',
+const PAGES = ['/', '/music/', '/security/',
   '/security/martyns-law/', '/night-shift/', '/blog/', '/bar/', '/about/', '/admin/', '/assets/site.css', '/assets/flight.js'];
 const AGENTS = { a: 'AGENT MONKEY MONKEY', b: 'FISH FISH' };
 const SOUNDCLOUD = (process.env.SOUNDCLOUD_URL || 'https://soundcloud.com/jamesnormal').replace(/\/$/, '');

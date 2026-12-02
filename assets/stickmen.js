@@ -19,7 +19,7 @@
   const BASE_AGENTS = AGENTS.slice();   // the built-in ones; any you add on the admin page are put on the end of AGENTS
   // the rooms an agent you add can live in (the agents page works out which room each page is)
   const PROP_KINDS = [['plant', 'Plant'], ['sofa', 'Sofa'], ['jukebox', 'Jukebox'], ['arcade', 'Arcade machine'], ['lavalamp', 'Lava lamp'], ['fountain', 'Fountain'], ['discoball', 'Disco ball'], ['coffee', 'Coffee machine'], ['printer', 'Printer'], ['safe', 'Safe'], ['dartboard', 'Dartboard'], ['foosball', 'Table football'], ['beanbag', 'Beanbag'], ['fan', 'Fan'], ['bin', 'Bin'], ['lamp', 'Lamp'], ['fridge', 'Fridge'], ['speaker', 'Speaker'], ['bench', 'Bench'], ['stool', 'Stool']];
-  const ROOMS = [['/music/', 'Ballroom'], ['/night-shift/', 'Control room'], ['/security/layers/', 'Chill-out room'], ['/security/cpted/', 'Office'], ['/security/martyns-law/', 'Kitchen'],
+  const ROOMS = [['/music/', 'Ballroom'], ['/night-shift/', 'Control room'], ['/security/', 'Chill-out room'], ['/security/martyns-law/', 'Kitchen'],
     ['/about/', 'Toilets'], ['/bar/', 'Bar'], ['/blog/', 'Newsroom'], ['/admin/', 'Server room']];
   // what each built-in agent does and where they mainly live, for the admin table (an agent can be edited there; these are what they are without edits)
   const INFO = {
@@ -29,10 +29,10 @@
     'OLD SCHOOL': ['Crate digger. Each week, new records that fit James’s sound, with which set they’d go in. Also a guest DJ.', '/music/'],
     'FRANKIE': ['Analyst. Reads every report, compares with the last shift, writes the handover and raises findings. One of the family.', '/night-shift/'],
     'GCHQ': ['Intel. Reads the UK national threat level as published on GOV.UK, and keeps the threat board in the control room.', '/night-shift/'],
-    'QUIZZY RASCAL': ['Question setter. One security question a day on the Security page, and a LinkedIn post for James.', '/security/cpted/'],
-    'OATIE MAN': ['Ideas. Pitches new games and moving diagrams for the Security section; see the Idea Lab. A very intelligent baby, and one of the family.', '/security/layers/'],
-    'ENGINEER': ['Builder. Turns ideas James agreed into build plans and rough working versions on a preview link.', '/security/layers/'],
-    'HANDBOOK': ['Handbook quality: contradictions, broken citations, out-of-date standards and thin pages, ranked to fix next.', '/security/cpted/'],
+    'QUIZZY RASCAL': ['Question setter. One security question a day on the Security page, and a LinkedIn post for James.', '/security/'],
+    'OATIE MAN': ['Ideas. Pitches new games and moving diagrams for the Security section; see the Idea Lab. A very intelligent baby, and one of the family.', '/security/'],
+    'ENGINEER': ['Builder. Turns ideas James agreed into build plans and rough working versions on a preview link.', '/security/'],
+    'HANDBOOK': ['Handbook quality: contradictions, broken citations, out-of-date standards and thin pages, ranked to fix next.', '/security/'],
     'BORING': ['Clerk. Watches the official Martyn’s Law guidance on GOV.UK for updates.', '/security/martyns-law/'],
     'HARRY': ['Regulation watcher. New GOV.UK guidance on Martyn’s Law, the SIA, protective security and the Building Regulations. Runs the Bar.', '/bar/'],
     'MR. PARTICULAR': ['Hostile reconnaissance on this site: exposed files, the database’s public key, the proxy, headers, strobe safety. Also a bouncer on the front door.', ''],

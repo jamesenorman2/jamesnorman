@@ -125,7 +125,7 @@
 
 <script src="/assets/config.js"></script>
 <script src="/assets/konami.js"></script>
-<script src="/assets/stickmen.js?v=21"></script>
+<script src="/assets/stickmen.js?v=22"></script>
 <script src="/assets/housefx.js?v=3"></script>
 <script>
 (() => {
@@ -306,8 +306,7 @@ async function load() {
 const floor = { rooms: [], shift: null, t: 0, men: [] };
 const fcv = document.getElementById('floor'), fx = fcv.getContext('2d');
 let FW = 0, FH = 0;
-const NAMES = { '/': 'Home', '/music/': 'Music', '/security/': 'Security', '/security/layers/': 'Layers',
-  '/security/cpted/': 'CPTED', '/security/martyns-law/': 'Martyn’s Law', '/night-shift/': 'Control room', '/admin/': 'Admin', '/blog/': 'Blog', '/bar/': 'Bar', '/about/': 'About' };
+const NAMES = { '/': 'Home', '/music/': 'Music', '/security/': 'Tools', '/security/martyns-law/': 'Martyn’s Law', '/night-shift/': 'Control room', '/admin/': 'Admin', '/blog/': 'Blog', '/bar/': 'Bar', '/about/': 'About' };
 const label = p => NAMES[p] || p.replace(/^\/|\/$/g, '').split('/').pop().replace(/-/g, ' ') || 'Home';
 
 /* ─── The building: a ground floor seen from above at a slight angle ───
@@ -321,10 +320,11 @@ let SM = 1;                                                   // the size of peo
 function layout() {
   const r = fcv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
   FW = r.width; FH = r.height; fcv.width = FW * d; fcv.height = FH * d; fx.setTransform(d, 0, 0, d, 0, 0);
-  const pages = (floor.shift && floor.shift.patrol || []).filter(p => !/\.(css|js|json)$/.test(p.path)).slice(0, 12);
+  const GONE = ['/security/layers/', '/security/cpted/', '/security/layers/fly/'];                    // pages taken off the site (December 2026)
+  const pages = (floor.shift && floor.shift.patrol || []).filter(p => !/\.(css|js|json)$/.test(p.path) && !GONE.includes(p.path)).slice(0, 12);
   const list0 = pages.length ? pages : Object.keys(NAMES).map(path => ({ path, ok: true }));
   // the floor plan: the Bar sits at the top, to the right of the chill-out room, and the Office takes the Bar's old place on the bottom row
-  const ORDER = ['/', '/music/', '/security/', '/security/layers/', '/bar/', '/security/martyns-law/', '/night-shift/', '/admin/', '/blog/', '/security/cpted/', '/about/'];
+  const ORDER = ['/', '/music/', '/bar/', '/security/', '/security/martyns-law/', '/night-shift/', '/admin/', '/blog/', '/about/'];   // the Tools page is the chill-out room, beside the bar (not merged into the ballroom)
   const list = list0.slice().sort((a, b) => { const i = ORDER.indexOf(a.path), j = ORDER.indexOf(b.path); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
   ISO.sh = FW < 700 ? 0.06 : 0.16;
   const m = 10, wallH = layout.wh || 34, lab = 26;                       // lab: a strip above and below for the room names
@@ -476,7 +476,7 @@ const KITS = {
       [0.14, 0.74, 'check', ['Washing my hands. Thoroughly.', 'Checking my hair in the mirror']],
       [0.5, 0.78, 'check', ['Singing in the echo', 'Drying my hands under the dryer. It’s very loud']]] },
   // THE CHILL-OUT ROOM: tiger-skin and zebra couches, a little bar along the back, and a laptop on the coffee table for anyone who can't switch off
-  '/security/layers/': { title: 'CHILL-OUT ROOM',
+  '/security/': { title: 'CHILL-OUT ROOM',
     items: [[0.0, 0.97, 1.0, 0.02, 1, 'fairylights', 40],
       [0.6, 0.9, 0.34, 0.05, 24, 'bottles'], [0.58, 0.74, 0.38, 0.1, 13, 'barcounter'], [0.62, 0.6, 0.05, 0.05, 8, 'stool'], [0.74, 0.6, 0.05, 0.05, 8, 'stool'], [0.86, 0.6, 0.05, 0.05, 8, 'stool'],
       [0.03, 0.82, 0.1, 0.08, 30, 'arcade'], [0.15, 0.82, 0.1, 0.08, 30, 'arcade'], [0.27, 0.82, 0.1, 0.08, 30, 'arcade'], [0.44, 0.84, 0.04, 0.05, 12, 'lavalamp'], [0.5, 0.84, 0.04, 0.05, 12, 'lavalamp'],
@@ -994,9 +994,9 @@ function drawItem(r, it, busy) {
 const RESIDENTS = [
   ['FRANKIE', ['/night-shift/'], () => '', 2], ['MASTERPIECE', ['/music/', '/night-shift/'], () => jobLine('pickle'), 1],
   ['NORMAL', ['/music/'], () => '', 0], ['ABNORMAL', ['/music/'], () => dayLine('biscuittin'), 16], ['LLOYD', ['/music/'], () => jobLine('pickle'), 6], ['OLD SCHOOL', ['/music/'], () => dayLine('wurzel'), 9],
-  ['GCHQ', ['/night-shift/'], () => jobLine('intel'), 0], ['QUIZZY RASCAL', ['/security/cpted/'], () => dayLine('bunsen'), 5],
-  ['OATIE MAN', ['/security/layers/', '/security/'], () => jobLine('ideas'), 0], ['ENGINEER', ['/security/layers/', '/security/'], () => dayLine('spanner'), 2],
-  ['HANDBOOK', ['/security/cpted/', '/security/'], () => dayLine('crumpet'), -1],
+  ['GCHQ', ['/night-shift/'], () => jobLine('intel'), 0], ['QUIZZY RASCAL', ['/security/'], () => dayLine('bunsen'), 5],
+  ['OATIE MAN', ['/security/'], () => jobLine('ideas'), 0], ['ENGINEER', ['/security/'], () => dayLine('spanner'), 2],
+  ['HANDBOOK', ['/security/'], () => dayLine('crumpet'), -1],
   ['BORING', ['/security/martyns-law/', '/security/'], () => jobLine('clerk'), 0], ['HARRY', ['/bar/', '/security/martyns-law/'], () => dayLine('binlid'), 0],
   ['JACK MAN', ['/music/'], () => jobLine('scout'), 10], ['SNOOPY', ['/about/', '/blog/'], () => dayLine('pigeon'), 1],
   ['BLOG-HEAD', ['/blog/', '/'], () => dayLine('grumble'), 0]
@@ -1378,7 +1378,7 @@ const CAT_SAY = { ARAGON: ['♥'], 'TIGER BABY': ['♥'] };           // cats ca
 const DADDY_W = ['There he is! My DJ!', 'Go on, James! Go on!', 'Mwah! Kisses for the DJ!', 'James! Look at me! Look at us!', 'He’s so good at this. I want kisses!', 'Wave at Daddy, everybody!'];
 const DADDY_KID = ['DADDY! DADDY! DADDY!', 'That’s my Daddy!', 'Go Daddy, go Daddy!', 'Daddy’s the best DJ in the world', 'Play the one I like!', 'Daddy! Daddy! Look at me dancing!', 'Can I press a button?'];
 const DADDY_REPLY = ['Hello, my beautiful family!', 'Love you lot! Back in a minute, I’m mixing!', 'Kisses later, I’m on the decks!', 'Mwah! Right: where was I?', 'Everybody say hi to the speakers!'];
-const ROOM_W = { '/security/layers/': ['Chill-out time, everybody!', 'Ooh, the ball pit! In you go!', 'Shoes off! …Well, you haven’t got shoes. Carry on.'], '/bar/': ['Nobody tell James we were in the bar', 'Just a juice for you lot. A tiny cocktail for me.', 'Who wants to spin the wheel?'],
+const ROOM_W = { '/security/': ['Chill-out time, everybody!', 'Ooh, the ball pit! In you go!', 'Shoes off! …Well, you haven’t got shoes. Carry on.'], '/bar/': ['Nobody tell James we were in the bar', 'Just a juice for you lot. A tiny cocktail for me.', 'Who wants to spin the wheel?'],
   '/security/martyns-law/': ['Is there cake? Is there cake?', 'Right: who’s hungry?', 'Biscuits! I can smell biscuits!'], '/security/cpted/': ['Shh, Daddy’s colleagues are working', 'Nobody touch the whiteboard!'],
   '/about/': ['Everybody wee? Everybody wee!', 'Wash your hands, my beauties!'], '/blog/': ['Nobody tell the newsroom we were here', 'Quiet please, they’re writing the news'],
   '/admin/': ['Don’t touch the servers!', 'Blinky lights! Look at the blinky lights!'], '/night-shift/': ['Say hello to the cameras!', 'Wave! They can see us!'] };
@@ -1779,7 +1779,7 @@ const PERIOD = 300;
 const nowS = () => Date.now() / 1000;
 const hashS = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const seeded = key => { let x = hashS(key) || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
-const BREAKS = ['/security/martyns-law/', '/bar/', '/security/layers/'];            // the kitchen, the bar and the chill-out room
+const BREAKS = ['/security/martyns-law/', '/bar/', '/security/'];            // the kitchen, the bar and the chill-out room
 const FRIENDS = [['HARRY', 'BORING'], ['OLD SCHOOL', 'NORMAL'], ['LLOYD', 'MASTERPIECE'], ['GCHQ', 'FRANKIE'], ['ENGINEER', 'OATIE MAN'], ['SNOOPY', 'BLOG-HEAD'],
   ['QUIZZY RASCAL', 'HANDBOOK'], ['JACK MAN', 'ABNORMAL'], ['HARRY', 'LLOYD'], ['BORING', 'HANDBOOK'], ['MASTERPIECE', 'OLD SCHOOL']];
 const friendsOf = n => FRIENDS.filter(p => p.includes(n)).map(p => p[0] === n ? p[1] : p[0]);
@@ -2099,7 +2099,7 @@ function drawFloor(dt) {
   });
 
   { const ball = floor.rooms.find(r => r.path === '/music/'); if (ball) { smokeTick(ball, sm, dt); Z.push({ z: ball.v + ball.d + 3, f: () => drawBallroom(ball, sm, s) }); Z.push({ z: 1e6 - 2, f: () => drawUv(ball, sm, s) }); } }
-  { const chill = floor.rooms.find(r => r.path === '/security/layers/'); if (chill) { Z.push({ z: chill.v - 0.5, f: () => drawChillOut(chill, sm, s, 'floor') }); Z.push({ z: (chill.upper ? chill.v : chill.v + chill.d) + 0.2, f: () => drawChillOut(chill, sm, s, 'wall') }); } }
+  { const chill = floor.rooms.find(r => r.path === '/security/'); if (chill) { Z.push({ z: chill.v - 0.5, f: () => drawChillOut(chill, sm, s, 'floor') }); Z.push({ z: (chill.upper ? chill.v : chill.v + chill.d) + 0.2, f: () => drawChillOut(chill, sm, s, 'wall') }); } }
 
   if (fam.phase !== 'wait') {
     const F = fam, stopped = F.q.length === 0 && F.stopK > 0.5;
