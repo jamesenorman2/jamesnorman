@@ -48,3 +48,24 @@ if (!/^\/admin/.test(location.pathname)) { JN.view(); setTimeout(() => JN.kickCr
 
 // music that carries on across the site (see /assets/player.js)
 if (!/^\/admin/.test(location.pathname)) { const ps = document.createElement('script'); ps.src = '/assets/player.js?v=5'; ps.defer = true; document.head.appendChild(ps); }
+
+// The switch (as on the front page): while music is playing (this page open over the front page's player) the site is
+// James Normal and the menu shows Music, Agents and Bar; otherwise, or opened on its own, it is James Norman and the menu
+// shows the Blog. Home and About are always there. A few seconds' grace, so a gap between tracks doesn't flicker it.
+(() => {
+  if (/^\/admin/.test(location.pathname)) return;
+  const MUSIC = ['/music/', '/night-shift/', '/bar/'], WORK = ['/blog/'];
+  const playing = () => { try { return !!(window.parent !== window && window.parent.JN_BEAT && window.parent.JN_BEAT().playing); } catch (e) { return false; } };
+  let on = null, offSince = 0;
+  const apply = v => {
+    on = v;
+    document.querySelectorAll('.nav a[href]').forEach(a => { const h = a.getAttribute('href'), item = a.closest('li') || a; item.style.display = (v ? WORK : MUSIC).includes(h) ? 'none' : ''; });
+    document.querySelectorAll('.nav .home').forEach(a => { a.textContent = v ? 'James Normal' : 'James Norman'; });
+  };
+  const tick = () => {
+    if (playing()) { offSince = 0; if (on !== true) apply(true); }
+    else if (on !== false) { if (on === null) apply(false); else if (!offSince) offSince = Date.now(); else if (Date.now() - offSince > 4000) apply(false); }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 500);
+})();
