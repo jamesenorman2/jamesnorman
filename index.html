@@ -957,6 +957,7 @@ function onDrop(breakLen) {
   }
 }
 
+let restIn = false, lastRestToggle = 0;     // no music: a double-tap/click flies in close and stays there; again flies back out
 function updateView(dt) {
   clockT += dt;
   const breakNow = music.breakTarget && music.breakFor > 1.5 ? 1 : 0;
@@ -971,12 +972,18 @@ function updateView(dt) {
     if (keys.has('arrowup') || keys.has('w')) view.pitch += dt * 1.2;
     if (keys.has('arrowdown') || keys.has('s')) view.pitch -= dt * 1.2;
   }
-  const resting = source === 'idle';
+  const resting = source === 'idle'; if (!resting) restIn = false;
   if (resting && !user) {                                                         // no music: a small murmuration, no camera moves, no zoom-ins
     if (view.mode !== 'orbit') setMode('orbit');
-    view.dist += (9.5 - view.dist) * Math.min(1, dt * 0.6);
-    view.pitch += (0.5 - view.pitch) * Math.min(1, dt * 0.4);
-    view.yaw += dt * 0.05;
+    if (restIn) {                                                                 // double-tapped in: stay close, and float round like a slow camera
+      view.dist += (3.4 + 0.9 * Math.sin(clockT * 0.11) - view.dist) * Math.min(1, dt * 0.9);
+      view.pitch += (0.35 + 0.4 * Math.sin(clockT * 0.17 + 1) - view.pitch) * Math.min(1, dt * 0.5);
+      view.yaw += dt * (0.1 + 0.05 * Math.sin(clockT * 0.13));
+    } else {
+      view.dist += (9.5 - view.dist) * Math.min(1, dt * 0.6);
+      view.pitch += (0.5 - view.pitch) * Math.min(1, dt * 0.4);
+      view.yaw += dt * 0.05;
+    }
     shape.curlTo = 0.28 * Math.sin(clockT * 0.09 + 1); shape.twistTo = 0.45 * Math.sin(clockT * 0.13); shape.rippleTo = 0.55 + 0.35 * Math.sin(clockT * 0.17);
   }
   else if (autoNow) direct(dt);
@@ -1014,12 +1021,18 @@ addEventListener('wheel', e => {
   view.dist = Math.max(0.6, Math.min(30, view.dist * Math.exp(e.deltaY * 0.0012)));
 }, { passive: true });
 let lastTap = 0;
-cv.addEventListener('dblclick', () => { if (source === 'idle') return;   // no music: the camera just drifts round the murmuration, no zoom-in to flick back out of
-  touched(); setMode(view.mode === 'ride' ? 'under' : 'ride'); lastInput = performance.now() - 3000; });
+function doubleTap() {
+  if (source === 'idle') {                          // no music: zoom in and stay in (and float about), or back out again
+    const now = performance.now(); if (now - lastRestToggle < 450) return; lastRestToggle = now;
+    restIn = !restIn; lastInput = now - 3000; return;
+  }
+  touched(); setMode(view.mode === 'ride' ? 'under' : 'ride'); lastInput = performance.now() - 3000;   // music playing: as ever
+}
+cv.addEventListener('dblclick', doubleTap);
 cv.addEventListener('pointerup', e => {
   if (e.pointerType === 'mouse') return;
   const now = performance.now();
-  if (now - lastTap < 320 && source !== 'idle') { setMode(view.mode === 'ride' ? 'under' : 'ride'); lastInput = now - 3000; }
+  if (now - lastTap < 320) doubleTap();
   lastTap = now;
 });
 
