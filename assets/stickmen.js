@@ -19,7 +19,7 @@
   const BASE_AGENTS = AGENTS.slice();   // the built-in ones; any you add on the admin page are put on the end of AGENTS
   // the rooms an agent you add can live in (the agents page works out which room each page is)
   const PROP_KINDS = [['plant', 'Plant'], ['sofa', 'Sofa'], ['jukebox', 'Jukebox'], ['arcade', 'Arcade machine'], ['lavalamp', 'Lava lamp'], ['fountain', 'Fountain'], ['discoball', 'Disco ball'], ['coffee', 'Coffee machine'], ['printer', 'Printer'], ['safe', 'Safe'], ['dartboard', 'Dartboard'], ['foosball', 'Table football'], ['beanbag', 'Beanbag'], ['fan', 'Fan'], ['bin', 'Bin'], ['lamp', 'Lamp'], ['fridge', 'Fridge'], ['speaker', 'Speaker'], ['bench', 'Bench'], ['stool', 'Stool']];
-  const ROOMS = [['/music/', 'Ballroom'], ['/night-shift/', 'Control room'], ['/security/', 'Chill-out room'], ['/security/martyns-law/', 'Kitchen'],
+  const ROOMS = [['/music/', 'Ballroom'], ['/night-shift/', 'Control room'], ['/security/', 'Chill-out room'],
     ['/about/', 'Toilets'], ['/bar/', 'Bar'], ['/blog/', 'Newsroom'], ['/admin/', 'Server room']];
   // what each built-in agent does and where they mainly live, for the admin table (an agent can be edited there; these are what they are without edits)
   const INFO = {
@@ -33,7 +33,7 @@
     'OATIE MAN': ['Ideas. Pitches new games and moving diagrams for the Security section; see the Idea Lab. A very intelligent baby, and one of the family.', '/security/'],
     'ENGINEER': ['Builder. Turns ideas James agreed into build plans and rough working versions on a preview link.', '/security/'],
     'HANDBOOK': ['Handbook quality: contradictions, broken citations, out-of-date standards and thin pages, ranked to fix next.', '/security/'],
-    'BORING': ['Clerk. Watches the official Martyn’s Law guidance on GOV.UK for updates.', '/security/martyns-law/'],
+    'BORING': ['Clerk. Watches the official Martyn’s Law guidance on GOV.UK for updates.', '/security/'],
     'HARRY': ['Regulation watcher. New GOV.UK guidance on Martyn’s Law, the SIA, protective security and the Building Regulations. Runs the Bar.', '/bar/'],
     'MR. PARTICULAR': ['Hostile reconnaissance on this site: exposed files, the database’s public key, the proxy, headers, strobe safety. Also a bouncer on the front door.', ''],
     'JACK MAN': ['Scout. Watches James’s SoundCloud for new uploads. One of the family.', '/music/'],
