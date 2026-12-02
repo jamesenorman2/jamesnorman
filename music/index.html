@@ -3,15 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Music — James Normal (James Norman)</title>
-<meta name="description" content="Music by James Normal (that is James Norman, with a one-letter difference on the decks): producer and DJ.">
+<title>Music — James Normal</title>
+<meta name="description" content="Music by James Normal: producer and DJ.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"James Norman","alternateName":"James Normal","jobTitle":"Technical Director and Chartered Security Consultant","url":"https://www.jamesnorman.co.uk/","sameAs":["https://soundcloud.com/jamesnormal","https://www.linkedin.com/in/james-norman-beng-ceng-miet-rses-4b065b1/"]}</script>
 <link rel="canonical" href="https://www.jamesnorman.co.uk/music/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="James Norman">
-<meta property="og:title" content="Music — James Normal (James Norman)">
-<meta property="og:description" content="Music by James Normal (James Norman): producer and DJ.">
+<meta property="og:site_name" content="James Normal">
+<meta property="og:title" content="Music — James Normal">
+<meta property="og:description" content="Music by James Normal: producer and DJ.">
 <meta property="og:url" content="https://www.jamesnorman.co.uk/music/">
 <meta property="og:image" content="https://www.jamesnorman.co.uk/og.png">
 <meta property="og:image:width" content="1200">
@@ -78,13 +77,13 @@
   <div class="hero-wrap">
     <canvas class="ridge" id="ridge" aria-hidden="true"></canvas>
   <h1>Music</h1>
-  <p class="lede">DJ, remixer and producer. On the decks I’m <b style="font-weight:500">James Normal</b>: the name on the door is Norman, one letter different. Everything here plays straight from SoundCloud, and you can fly through any of it in the <a href="/">visualiser</a>.</p>
+  <p class="lede">DJ, remixer and producer. I’m <b style="font-weight:500">James Normal</b>. Everything here plays straight from SoundCloud, and you can fly through any of it in the <a href="/">visualiser</a>.</p>
   </div>
 
   <section class="nowgrid" aria-label="Now playing">
     <figure class="art">
       <div class="frame"><img id="art" alt="" hidden></div>
-      <figcaption><div class="title" id="artTitle">Press play below</div><div class="who" id="artWho">James Norman</div></figcaption>
+      <figcaption><div class="title" id="artTitle">Press play below</div><div class="who" id="artWho">James Normal</div></figcaption>
     </figure>
     <div class="threat" aria-labelledby="threat-h">
       <div>
@@ -140,7 +139,7 @@
 </main>
 
 <footer class="wrap site">
-  <span>&copy; 2026 James Norman</span>
+  <span>&copy; 2026 James Normal</span>
   <span><a href="https://soundcloud.com/jamesnormal" target="_blank" rel="noopener">SoundCloud</a> · <a href="/night-shift/">Agents log</a></span>
 </footer>
 
@@ -236,7 +235,7 @@ function showArt(s) {
   const src = (s.artwork_url || (s.user && s.user.avatar_url) || '').replace(/-large\.(jpg|png)/, '-t500x500.$1');
   const img = $('art');
   $('artTitle').textContent = s.title || '';
-  $('artWho').textContent = (s.user && s.user.username) || 'James Norman';
+  $('artWho').textContent = (s.user && s.user.username) || 'James Normal';
   if (!src) { img.hidden = true; return; }
   img.classList.remove('on');
   img.style.opacity = 0;
