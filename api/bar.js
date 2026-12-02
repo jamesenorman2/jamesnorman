@@ -9,7 +9,7 @@
 // Without them it answers { ok: false, setup: true } and the page carries on with the built-in selection.
 // The answer is cached at the edge for 15 minutes (and served stale while it refreshes), so Drive is not hit on every visit.
 
-import { parseDrink, dedupe, drugFree } from '../lib/cooklang-drinks.js';
+import { parseDrink, dedupe } from '../lib/cooklang-drinks.js';
 
 // Recipes/Cooklang/Cocktails (everything in it is a cocktail) and Recipes/Cooklang/Drinks (only recipes that name a glass count)
 const DEFAULT_FOLDERS = ['1MRMZUOWW5hPyxK9tt4myFVrppyLaW7uv', '1g6s6431AKpkrUgGpPMhLcCY1QHSlxy29'];
@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     const lists = await Promise.all(folders.map(async f => (await listFolder(token, f)).map(file => ({ ...file, strict: STRICT.has(f) }))));
     const files = lists.flat();
     const parsed = await pool(files, 16, async f => parseDrink(f.name.replace(/\.cook$/i, ''), await download(token, f.id), { strict: f.strict }));
-    const drinks = dedupe(parsed.filter(Boolean)).filter(drugFree);
+    const drinks = dedupe(parsed.filter(Boolean));
     if (!drinks.length) throw new Error('No drinks found');
     res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=86400');
     return res.status(200).json({ ok: true, count: drinks.length, files: files.length, updated: new Date().toISOString(), drinks });
