@@ -131,6 +131,12 @@
     <p class="small" id="digSound">Old School is in the back room with the crates…</p>
     <div class="digs" id="digs"></div>
   </section>
+
+  <section aria-labelledby="notes-h">
+    <div class="kicker">From the blog</div>
+    <h2 id="notes-h" style="margin-top:.6rem">Music notes</h2>
+    <ul class="mnotes" id="mnotes" style="list-style:none;padding:0;margin:.8rem 0 0;max-width:62ch"><li class="small">Loading…</li></ul>
+  </section>
 </main>
 
 <footer class="wrap site">
@@ -140,6 +146,25 @@
 
 <script src="/assets/config.js"></script>
 <script src="/assets/konami.js"></script>
+<script>
+// the blog's music-production posts live on the music side of the site
+(async () => {
+  const box = document.getElementById('mnotes'); if (!box) return;
+  const [db, filed] = await Promise.all([
+    JN.get('jn_blog?select=id,created_at,topic,title,dek&topic=eq.music-production&order=id.desc&limit=12').catch(() => []),
+    fetch('/blog/posts.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => [])
+  ]);
+  const posts = [...db, ...filed.filter(p => p.topic === 'music-production')].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 8);
+  box.textContent = '';
+  if (!posts.length) { const li = document.createElement('li'); li.className = 'small'; li.textContent = 'No music notes yet.'; box.append(li); return; }
+  posts.forEach(p => {
+    const li = document.createElement('li'); li.style.cssText = 'padding:.7rem 0;border-bottom:1px solid var(--line, #2a2a2a)';
+    const a = document.createElement('a'); a.href = '/blog/?p=' + encodeURIComponent(p.id); a.textContent = p.title || 'Untitled'; a.style.cssText = 'display:block';
+    const d = document.createElement('div'); d.className = 'small'; d.textContent = (p.created_at ? new Date(p.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '') + (p.dek ? ' · ' + p.dek : '');
+    li.append(a, d); box.append(li);
+  });
+})();
+</script>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>
 (() => {

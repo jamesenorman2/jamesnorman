@@ -196,11 +196,22 @@ function renderPost(p) {
 }
 
 let briefs = [], allPosts = [], topic = 'all';
+// the two sides: open over the player with music playing, the blog is the music side and shows only the music-production
+// posts; otherwise it is the serious side and leaves them out
+const MUSIC_T = 'music-production', playful = () => { try { return !!(window.parent !== window && window.parent.JN_BEAT && window.parent.JN_BEAT().playing); } catch (e) { return false; } };
+let side = playful(), offAt = 0;
+const onSide = p => p && ((p.topic === MUSIC_T) === side);
+setInterval(() => {
+  let next = side;
+  if (playful()) { offAt = 0; next = true; }
+  else if (side) { if (!offAt) offAt = Date.now(); else if (Date.now() - offAt > 4000) next = false; }   // a few seconds' grace between tracks
+  if (next !== side) { side = next; topic = 'all'; load(); }
+}, 1000);
 const CAT = { 'music-production': 'Music', security: 'Security' };       // the two headline categories; anything else keeps its own name
 const catName = t => CAT[t] || TOPIC[t] || t;
 function renderBriefs() {
   const present = new Set([...briefs.map(b => b.topic), ...allPosts.map(p => p.topic)].filter(Boolean));
-  const topics = ['all', ...['music-production', 'security'].filter(t => present.has(t)), ...[...present].filter(t => !CAT[t]).sort()];
+  const topics = side ? [] : ['all', ...['security'].filter(t => present.has(t)), ...[...present].filter(t => !CAT[t]).sort()];   // the music side is one category, so no buttons
   $('topics').innerHTML = topics.map(t => `<button type="button" data-t="${esc(t)}" aria-pressed="${t === topic}">${esc(t === 'all' ? 'All' : catName(t))}</button>`).join('');
   const shown = briefs.filter(b => topic === 'all' || b.topic === topic);
   $('briefs').innerHTML = shown.length ? shown.map(b => `<div class="card brief"><div class="kicker">${esc(TOPIC[b.topic] || b.topic)} · ${esc(b.author || '')}</div><h3>${esc(b.headline)}</h3><p>${esc(b.summary)}</p><p class="why">${esc(b.why_it_matters)}</p>${sourceList(b.sources)}</div>`).join('')
@@ -221,8 +232,8 @@ async function load() {
     fetch('/blog/posts.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => [])   // posts published with the site
   ]);
   renderIncidents(desk);
-  briefs = desk && Array.isArray(desk.briefs) ? desk.briefs : [];
-  const posts = [...dbPosts, ...filed].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  briefs = (desk && Array.isArray(desk.briefs) ? desk.briefs : []).filter(onSide);
+  const posts = [...dbPosts, ...filed].filter(onSide).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   const pick = posts.find(p => String(p.id) === want) || posts[0];
   if (pick) {
     const full = typeof pick.id === 'string' ? pick : await JN.get(`jn_blog?select=*&id=eq.${pick.id}`).then(r => r[0]).catch(() => null);
