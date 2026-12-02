@@ -2126,16 +2126,10 @@ async function filePeaksFrom(file) {
 const $ = id => document.getElementById(id);
 const statusEl = $('status'), playBtn = $('playBtn'), micBtn = $('micBtn'), fileInput = $('file'), nowEl = $('now');
 const setStatus = s => { statusEl.textContent = s; statusEl.title = s; };
-// James Norman by name, James Normal on the decks: while the music plays, the last letter of the name at the top flips from N to L.
-function nameFlip(playing) {
-  const sl = [...document.querySelectorAll('#nameSlot .sl')], last = sl[sl.length - 1], link = $('nameSlot'); if (!last) return;
-  const want = playing ? 'L' : 'N'; if (last.textContent === want) return;
-  last.animate([{ transform: 'rotateX(0)' }, { transform: 'rotateX(90deg)', offset: 0.5 }, { transform: 'rotateX(0)' }], { duration: 600, easing: 'ease-in-out' });
-  setTimeout(() => { last.textContent = want; }, 300);
-  link.setAttribute('aria-label', playing ? 'James Normal' : 'James Norman'); link.title = playing ? 'James Norman, on the decks as James Normal. Click to replay the intro' : 'Replay the intro';
-}
-window.JN_nameFlip = nameFlip;   // try it from the console: JN_nameFlip(true) / JN_nameFlip(false)
-function setPlayIcon(playing) { nameFlip(playing); if (playing) document.body.classList.add('has-played'); document.body.classList.toggle('is-playing', playing); playBtn.classList.toggle('playing', playing); playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+// James Norman by name, James Normal on the decks. The switch near the end of this file owns the flip (it is debounced, so a pause
+// between tracks doesn't flicker it); this is just the shared animation. Try it from the console: JN_nameFlip(true) / JN_nameFlip(false)
+window.JN_nameFlip = v => window.JN_setSide && window.JN_setSide(!!v, true);
+function setPlayIcon(playing) { if (playing) document.body.classList.add('has-played'); document.body.classList.toggle('is-playing', playing); playBtn.classList.toggle('playing', playing); playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
 
 function stopMic() {
   if (!micStream) return;
@@ -2271,6 +2265,7 @@ function runIntro() {
     } else split(n);
   });
   split(name);
+  if (document.body.classList.contains('music-on')) { const c = name.querySelectorAll('.ch'); if (c.length) c[c.length - 1].textContent = 'L'; }
   const later = (ms, fn) => introTimers.push(setTimeout(fn, ms));
 
   if (reduceMotion) {
@@ -3049,16 +3044,41 @@ window.JN_sanassi = () => { chairBusy = false; sansRun(true); };
 // with Blog and About.
 {
   let on = null, offSince = 0;
+  let flipping = false;
+  const link = $('nameSlot');
+  const lastSlot = () => { const sl = link.querySelectorAll('.sl'); return sl[sl.length - 1]; };
+  const labels = v => { link.setAttribute('aria-label', v ? 'James Normal' : 'James Norman'); link.title = v ? 'James Norman, on the decks as James Normal. Click to replay the intro' : 'Replay the intro'; };
   const syncName = () => {                         // the last letter of the name in the header: L while music plays, N otherwise (only once the intro has landed it)
-    const sl = [...document.querySelectorAll('#nameSlot .sl')], last = sl[sl.length - 1], want = on ? 'L' : 'N';
-    if (!last || last.textContent === want || !document.body.classList.contains('name-landed')) return;
-    last.textContent = want; try { last.animate([{ transform: 'rotateX(90deg)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' }); } catch (e) { /* fine */ }
+    const last = lastSlot(), want = on ? 'L' : 'N';
+    if (!last || flipping || last.textContent === want || !document.body.classList.contains('name-landed')) return;
+    flipping = true;
+    const done = () => { last.textContent = on ? 'L' : 'N'; flipping = false; };
+    if (reduceMotion || !last.animate) { done(); return; }
+    // the letter turns edge-on, changes, and turns back, with the rest of the name left alone
+    const out = last.animate([{ transform: 'rotateX(0)', opacity: 1 }, { transform: 'rotateX(90deg)', opacity: 0.2 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+    out.onfinish = () => {
+      last.textContent = want;
+      const back = last.animate([{ transform: 'rotateX(-90deg)', opacity: 0.2 }, { transform: 'rotateX(0)', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      out.cancel(); flipping = false;
+      back.onfinish = () => syncName();            // if the music changed again meanwhile, catch up
+    };
+  };
+  // the header tabs swap too (Music/Agents/Bar <-> Tools/Blog): fade the row out, change it while it can't be seen, fade it back in
+  const swapTabs = v => {
+    const navs = [...document.querySelectorAll('nav.site')];
+    if (on === null || reduceMotion || !document.body.classList.contains('name-landed')) { document.body.classList.toggle('music-on', v); return; }
+    navs.forEach(n => { n.style.transition = 'opacity .22s ease'; n.style.opacity = 0; });
+    setTimeout(() => {
+      document.body.classList.toggle('music-on', on);          // whatever the state has become by now
+      requestAnimationFrame(() => navs.forEach(n => { n.style.transition = 'opacity .45s ease'; n.style.opacity = ''; }));
+    }, 240);
   };
   const set = v => {
-    on = v; document.body.classList.toggle('music-on', v);
-    $('nameSlot').setAttribute('aria-label', v ? 'James Normal' : 'James Norman');
-    syncName();
+    const first = on === null; on = v;
+    if (first) document.body.classList.toggle('music-on', v); else swapTabs(v);
+    labels(v); syncName();
   };
+  window.JN_setSide = (v, force) => { if (force) offSince = 0; set(v); };
   setInterval(() => {
     const now = !!musicOn();
     if (now) { offSince = 0; if (on !== true) set(true); }
