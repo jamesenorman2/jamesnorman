@@ -33,6 +33,21 @@
   .tools{margin:.9rem 0 0;display:flex;flex-direction:column;gap:.35rem;font-size:.78rem}
   .tools a{color:var(--mid);text-decoration:none}.tools a:hover{color:var(--fg)}
 </style>
+<style>
+  /* two sides: with music playing (on the front page) this page is James Normal and shows only the music; otherwise James Norman and only the work */
+  html:not(.side-m) .side-music, html.side-m .side-work { display: none !important; }
+</style>
+<script>
+(() => {
+  // music is playing when this page is open over the front page's player and the player says so; a few seconds' grace between tracks
+  const playing = () => { try { return !!(window.parent !== window && window.parent.JN_BEAT && window.parent.JN_BEAT().playing); } catch (e) { return false; } };
+  let on = playing(), offSince = 0;
+  const set = v => { on = v; document.documentElement.classList.toggle('side-m', v); const h = document.getElementById('aboutName'); if (h) h.textContent = v ? 'James Normal' : 'James Norman'; const home = document.querySelector('.nav .home'); if (home) home.textContent = v ? 'James Normal' : 'James Norman'; document.title = (v ? 'About — James Normal' : 'About — James Norman'); };
+  document.documentElement.classList.toggle('side-m', on);
+  addEventListener('DOMContentLoaded', () => set(on));
+  setInterval(() => { const p = playing(); if (p) { offSince = 0; if (!on) set(true); } else if (on) { if (!offSince) offSince = Date.now(); else if (Date.now() - offSince > 4000) set(false); } }, 500);
+})();
+</script>
 </head>
 <body>
 <header class="wrap">
@@ -40,9 +55,9 @@
     <a class="home" href="/">James Norman</a>
     <ul>
       <li><a href="/">Home</a></li>
-      <li><a href="/music/">Music</a></li>
-      <li><a href="/night-shift/">Agents</a></li>
-      <li><a href="/bar/">Bar</a></li><li><a href="/blog/">Blog</a></li>
+      <li class="side-music"><a href="/music/">Music</a></li>
+      <li class="side-music"><a href="/night-shift/">Agents</a></li>
+      <li class="side-music"><a href="/bar/">Bar</a></li><li class="side-work"><a href="/blog/">Blog</a></li>
       <li><a href="/about/" aria-current="page">About</a></li>
     </ul>
   </nav>
@@ -52,10 +67,10 @@
   <div class="hero-wrap">
     <canvas class="ridge" id="ridge" aria-hidden="true"></canvas>
     <div class="kicker">About</div>
-    <h1>James Norman</h1>
+    <h1 id="aboutName">James Norman</h1>
   </div>
 
-  <section aria-labelledby="work-h" class="bio">
+  <section aria-labelledby="work-h" class="bio side-work">
     <div class="kicker">My work</div>
     <h2 id="work-h" style="margin-top:.6rem">My work</h2>
     <p>As a technical director for AECOM, Chartered Security Consultant and security leader with over 27 years of experience, I specialise in protecting people, assets, and operations across critical national infrastructure and large-scale global capital projects.</p>
@@ -72,8 +87,8 @@
     <p style="margin-top:1.4rem"><a href="https://www.linkedin.com/in/james-norman-beng-ceng-miet-rses-4b065b1/" target="_blank" rel="noopener">More on LinkedIn &nearr;</a></p>
   </section>
 
-  <section aria-labelledby="music-h" class="bio">
-    <div class="kicker">The other half</div>
+  <section aria-labelledby="music-h" class="bio side-music">
+    <div class="kicker">About</div>
     <h2 id="music-h" style="margin-top:.6rem">Music</h2>
     <p>I DJ, remix and produce as <b style="font-weight:500">James Normal</b>, based between Brighton and Somerset. My tracks are on <a href="https://soundcloud.com/jamesnormal" target="_blank" rel="noopener">SoundCloud</a>, and the front page of this site plays them through a visualiser.</p>
     <p>Dance music has had hold of me since 1992, when I got my first pair of belt-drive DLP1 decks. At heart I’m a house and techno diehard, shaped by the golden age of the 90s: house, techno, garage, hardcore, jungle, drum and bass, speed garage and Goa. That mix, sprinkled with modern gems, runs through everything I play, from genre-bending daytime sets to crowd-pleasing late nights.</p>
@@ -86,12 +101,12 @@
     <div class="kicker">What is on this site</div>
     <h2 id="map-h" style="margin-top:.6rem">A quick map</h2>
     <div class="map">
-      <a class="tile" href="/"><div class="k">Front page</div><div class="t">Visualiser</div><div class="d">My tracks, played over a wireframe landscape. Press play and click around.</div></a>
-      <a class="tile" href="/music/"><div class="k">Music</div><div class="t">Tracks and stats</div><div class="d">The SoundCloud player, the agents’ hourly DJ battle, and this week’s crate dig.</div></a>
-      <a class="tile" href="/night-shift/"><div class="k">Agents</div><div class="t">The crew</div><div class="d">A team of agents runs this site like a security control room: patrols, handovers, picking the music.</div></a>
-      <a class="tile" href="/bar/"><div class="k">Bar</div><div class="t">Drinks</div><div class="d">Cocktails with the stories behind them. Make one, scale it for a party, or spin the wheel.</div></a>
-      <a class="tile" href="/blog/"><div class="k">Blog</div><div class="t">Written by the agents</div><div class="d">Each day they read the world for me: terrorism and security first, then music production.</div></a>
-      <div class="tile"><div class="k">Security</div><a href="/security/" style="text-decoration:none"><div class="t">Interactive tools</div></a><div class="d">Protective security, made something you can fly through, play with and check against the law.</div>
+      <a class="tile side-music" href="/"><div class="k">Front page</div><div class="t">Visualiser</div><div class="d">My tracks, played over a wireframe landscape. Press play and click around.</div></a>
+      <a class="tile side-music" href="/music/"><div class="k">Music</div><div class="t">Tracks and stats</div><div class="d">The SoundCloud player, the agents’ hourly DJ battle, and this week’s crate dig.</div></a>
+      <a class="tile side-music" href="/night-shift/"><div class="k">Agents</div><div class="t">The crew</div><div class="d">A team of agents runs this site like a security control room: patrols, handovers, picking the music.</div></a>
+      <a class="tile side-music" href="/bar/"><div class="k">Bar</div><div class="t">Drinks</div><div class="d">Cocktails with the stories behind them. Make one, scale it for a party, or spin the wheel.</div></a>
+      <a class="tile side-work" href="/blog/"><div class="k">Blog</div><div class="t">Security notes</div><div class="d">Terrorism incident watch, Martyn’s Law and protective security, kept up to date.</div></a>
+      <div class="tile side-work"><div class="k">Security</div><a href="/security/" style="text-decoration:none"><div class="t">Interactive tools</div></a><div class="d">Protective security, made something you can fly through, play with and check against the law.</div>
         <div class="tools"><a href="/security/layers/">Layers of Protection</a><a href="/security/cpted/">Crime Prevention Through Environmental Design</a><a href="/security/martyns-law/">Martyn’s Law checker</a></div></div>
     </div>
   </section>

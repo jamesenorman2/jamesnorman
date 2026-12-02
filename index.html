@@ -159,7 +159,7 @@
   @media(max-width:700px){body.shell-on #scrub{left:4.4rem;right:7.4rem;width:calc(100% - 11.8rem)}body.shell-on footer.bottom .right{left:4.4rem}}
 
   input[type=file]{display:none}
-  .pp{width:3.6rem;height:3.6rem;padding:0;color:#fff;opacity:.85;transition:opacity .3s,transform .3s}
+  .pp{width:1.8rem;height:1.8rem;padding:0;color:#fff;opacity:.85;transition:opacity .3s,transform .3s}
   /* Full screen and Egg: tucked away, faint until you look for them */
   .hush{position:fixed;right:3rem;bottom:calc(4.2rem + 4rem + .9rem + 3.6rem + .5rem);z-index:4;display:flex;gap:1.4rem;justify-content:flex-end;pointer-events:auto}
   @media(max-width:700px){.hush{right:16px;bottom:calc(9.5rem + 48px + .7rem + 40px + .4rem)}}
@@ -177,9 +177,9 @@
   .transport{left:3rem} .skip{right:3rem}
   .bigplay{display:none!important}            /* the outline play button on the left does the job from the start */
   footer.bottom .right{margin-left:auto}
-  .pp.sk{width:2.75rem;height:2.75rem}
+  .pp.sk{width:1.4rem;height:1.4rem}
   .pp:disabled{opacity:.3}
-  @media(max-width:700px){.transport,.skip{bottom:calc(9.5rem + 48px + .7rem)}.transport{left:16px}.skip{right:16px}.pp.sk{width:40px;height:40px}}
+  @media(max-width:700px){.transport,.skip{bottom:calc(9.5rem + 48px + .7rem)}.transport{left:16px}.skip{right:16px}.pp.sk{width:22px;height:22px}}
   /* the intro: the name fades in, the tabs follow, then both drift away and leave the visuals */
   .intro{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:16px}
   .intro .name{font-family:'Syne',sans-serif;font-weight:500;font-size:clamp(2.6rem,9vw,7.5rem);line-height:1;letter-spacing:-.03em;text-transform:uppercase;color:#fff;
@@ -208,6 +208,8 @@
   nav.site a{color:#e0e0e0;font-size:.86rem;letter-spacing:.26em;padding:.3rem 0}
   @media(max-width:700px){nav.site{gap:.15rem 1.1rem}nav.site a{font-size:.74rem;letter-spacing:.2em}}
   nav.site a:hover{color:#fff}
+  /* the switch: music playing = James Normal (Music, Agents, Bar, About); otherwise James Norman (Blog, About). About shows the matching side. */
+  body:not(.music-on) nav.site a.mus,body.music-on nav.site a.wrk{display:none}
   .right{display:flex;flex-direction:column;align-items:flex-end;gap:.6rem;min-width:0}
   @media(max-width:700px){nav.site{gap:.9rem}.top{gap:.9rem}.right{align-items:center}}
   @keyframes fi{to{opacity:1}}
@@ -259,10 +261,10 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   <header class="top">
     <a class="nameslot" id="nameSlot" href="/" title="Replay the intro" aria-label="James Norman"><span class="sl">J</span><span class="sl">A</span><span class="sl">M</span><span class="sl">E</span><span class="sl">S</span><span class="gap"> </span><span class="sl dim">N</span><span class="sl dim">O</span><span class="sl dim">R</span><span class="sl dim">M</span><span class="sl dim">A</span><span class="sl dim">N</span></a>
     <nav class="site" aria-label="Site">
-      <a href="/music/">Music</a>
-      <a href="/night-shift/">Agents</a>
-      <a href="/bar/">Bar</a>
-      <a href="/blog/">Blog</a>
+      <a class="mus" href="/music/">Music</a>
+      <a class="mus" href="/night-shift/">Agents</a>
+      <a class="mus" href="/bar/">Bar</a>
+      <a class="wrk" href="/blog/">Blog</a>
       <a href="/about/">About</a>
     </nav>
   </header>
@@ -1241,7 +1243,7 @@ function draw(phase) {
     }
     }
   }
-  if (useGL && !G.tagged) { G.tagged = true; const t = document.getElementById('glTag'); if (t) { t.hidden = false; t.textContent = terrain ? '3D depth on' : '3D on'; } }
+  
   if (useGL) { G.end(0, 0, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(G.canvas, 0, 0, W, H); }
   sheetBox = box;
   // the rectangle's two long sides, so it reads as a shape when you fly out
@@ -1274,7 +1276,7 @@ function autoGlow() {
 // The light director: effects take turns a phrase at a time (16 beats), so the show has a shape.
 // Each phrase gets one scene, which runs for the first part of the phrase and then leaves space.
 let scene = 'rest', sceneEnd = 0, nextPhrase = 0, sceneI = 0, sceneColour = 'green';
-const SCENES = ['mounted', 'fan', 'delaunay', 'web', 'mounted', 'rivers', 'scan', 'rgb', 'mounted', 'uv', 'fan', 'contour', 'web', 'shine', 'glow', 'fan', 'fourier'];   // the RGB laser: one phrase in eleven
+const SCENES = ['mounted', 'tunnel', 'fan', 'delaunay', 'rake', 'web', 'mounted', 'rivers', 'corkscrew', 'scan', 'rgb', 'slices', 'mounted', 'uv', 'bounce', 'fan', 'contour', 'web', 'tunnel', 'shine', 'glow', 'fan', 'fourier', 'corkscrew'];   // the RGB laser: one phrase in eleven
 function playScene(name, colour) {
   scene = name; sceneColour = colour;
   if (name === 'mounted' || name === 'fan' || name === 'rgb') fireMoment({ type: 'laser', mount: name === 'mounted' || (name === 'rgb' && Math.random() < 0.5), rgb: name === 'rgb', colour });
@@ -1282,7 +1284,7 @@ function playScene(name, colour) {
   else if (name === 'web') { lasers.length = 0; fireMoment({ type: 'web', colour }); }
   else if (name === 'scan') fireMoment({ type: 'scan', colour });
   else if (name === 'glow') nextGlow = clockT;                                          // the red light
-  else if (MATH.includes(name)) startMath(name, colour, name === 'fourier' || name === 'lissajous' ? 12 : 9);
+  else if (MATH.includes(name)) startMath(name, colour, name === 'fourier' || name === 'lissajous' || name === 'corkscrew' || name === 'tunnel' ? 12 : 9);
   else if (name === 'uv') { if (clockT - lastUv > 40) startUv(); fireMoment({ type: 'laser', mount: true, colour: 'violet' }); }
 }
 // Agent Lloyd's plan: a lighting state per section of the track, played a phrase at a time,
@@ -1608,7 +1610,7 @@ window.JN_lightning = n => { lastBolt = -99; strikeLightning(n || 1); };   // tr
 // fourier: spinning circles (a Fourier series) tracing a ridge line, sharpening as harmonics join
 // lissajous: a 3D Lissajous knot above a peak, turning with the tempo
 // rivers: light running downhill along the steepest descent from the peaks
-const MATH = ['contour', 'delaunay', 'fourier', 'rivers'];   // (the red Lissajous knot was taken out: it looked messy over the terrain)
+const MATH = ['contour', 'delaunay', 'fourier', 'rivers', 'tunnel', 'rake', 'bounce', 'corkscrew', 'slices'];   // (the red Lissajous knot was taken out: it looked messy over the terrain)
 let math = null;
 function startMath(kind, colour, life) {
   math = { kind, t0: clockT, life: life || 9, colour: PALETTE[colour] || colour || PALETTE.cyan, beatI: -1 };
@@ -1653,6 +1655,79 @@ function mathLine(project, pts, col, w, a) {             // a glowing polyline o
     ctx.stroke(); ctx.globalCompositeOperation = 'lighter';
   }
 }
+// ─── Five laser shows that play on the waveform itself (James's picks, December 2026) ───
+// tunnel: rings shaped like the waveform at that point, mirrored into a loop, rushing towards you, one a beat
+// rake: a laser at the far horizon sweeps a fan of beams across the terrain; each stops where it hits a peak, so peaks cast shadows
+// bounce: beams fired from the near edge bounce off the peaks, zigzagging away; louder means more bounces
+// corkscrew: a spiral wound round the whole waveform, wider when loud, tighter in a break, two of them (opposite ways) in the big moments
+// slices: on every kick one row lights up as a solid plane of light, a cross-section of the music, marching along the track
+const WAVE_FX = ['tunnel', 'rake', 'bounce', 'corkscrew', 'slices'];
+const FX_COLS = ['#22d3ee', '#ff48e0', '#4ade80', '#ffb000', '#a78bfa'];
+const rowAtV = v => { const a = Math.max(0, Math.min(SHOW - 1, Math.round((1 - v) * SHOW - rowClock))); return history[(head - a + TOTAL) % TOTAL]; };
+const hAt = (u, v) => { const row = rowAtV(v), i = Math.max(0, Math.min(POINTS - 1, Math.round((u + 1) / 2 * (POINTS - 1)))); return row[i] * AMP; };
+function polyFill(project, pts, col, fillA, lineA, w) {   // a filled shape of world points, with a bright edge
+  const xy = []; for (const p of pts) { project(p, 0); if (PZ[0] < 0) return; xy.push([PX[0], PY[0]]); }
+  ctx.beginPath(); xy.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
+  ctx.fillStyle = col; ctx.globalAlpha = fillA; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha = lineA; ctx.stroke();
+}
+function drawWaveFx(project, age, beat, k, bi, newBeat) {
+  const kind = math.kind, base = math.colour;
+  if (kind === 'tunnel') {
+    if (newBeat) (math.rings || (math.rings = [])).push({ t0: age, col: FX_COLS[bi % FX_COLS.length] });
+    const travel = beat * (music.buildUp > 0.4 ? 4 : 6);                                   // faster in a build
+    math.rings = (math.rings || []).filter(r => age - r.t0 < travel);
+    for (const r of math.rings) {
+      const z = (age - r.t0) / travel, v = 1 - z, fade = Math.min(1, z * 4) * (1 - z) * k; if (fade <= 0.01) continue;
+      const row = rowAtV(v), top = [], bot = [];
+      for (let i = 0; i < POINTS; i += 4) { const u = -1 + 2 * i / (POINTS - 1); top.push(surf(u, v, row[i] * AMP + 0.03)); bot.push(surf(u, v, -row[i] * AMP * 0.7 - 0.08)); }
+      mathLine(project, top.concat(bot.reverse(), [top[0]]), r.col, 1.4 + z * 1.6, fade);
+    }
+  } else if (kind === 'rake') {
+    const src = [0, 1.06, 1.35], sweep = Math.sin(age * (0.55 + energy * 0.9)) * 0.95, hits = math.hits || (math.hits = []);
+    for (let j = -3; j <= 3; j++) {
+      const tu = sweep + j * 0.12, pts = [surf(src[0], src[1], src[2])]; let hit = null;
+      for (let s = 1; s <= 46; s++) {
+        const f = s / 46, u = src[0] + (tu - src[0]) * f, v = src[1] + (-0.02 - src[1]) * f, h = src[2] * (1 - f);
+        if (v < 0 || v > 1) continue;
+        if (hAt(u, v) >= h) { hit = surf(u, v, h); break; }
+        pts.push(surf(u, v, h));
+      }
+      if (hit) { pts.push(hit); hits.push({ p: hit, t0: age }); }
+      mathLine(project, pts, base, 1.1, 0.75 * k);
+    }
+    math.hits = hits.filter(q => age - q.t0 < 1.2).slice(-120);
+    for (const q of math.hits) { project(q.p, 0); if (PZ[0] < 0) continue; ctx.fillStyle = base; ctx.globalAlpha = (1 - (age - q.t0) / 1.2) * k; ctx.beginPath(); ctx.arc(PX[0], PY[0], 2.2, 0, 7); ctx.fill(); }   // where they land, glowing on the peaks
+  } else if (kind === 'bounce') {
+    const maxB = 3 + Math.round(energy * 5);
+    [-0.55, 0, 0.55].forEach((u0, j) => {
+      let u = u0 + Math.sin(age * 0.7 + j) * 0.15, v = 0.01, h = 0.5, du = (j - 1) * 0.004 + Math.sin(age * 0.5 + j * 2) * 0.004, dh = -0.006, b = 0;
+      const pts = [surf(u, v, h)];
+      for (let s = 0; s < 220 && v < 1 && b <= maxB; s++) {
+        v += 0.0055; u += du; h += dh; dh -= 0.00045;                                    // falls gently towards the terrain
+        if (u < -1 || u > 1) { du = -du; u = Math.max(-1, Math.min(1, u)); }
+        const ground = hAt(u, v);
+        if (h <= ground) { h = ground; const slope = hAt(Math.min(1, u + 0.03), v) - hAt(Math.max(-1, u - 0.03), v); du = -du - slope * 0.05; dh = Math.abs(dh) * 0.85 + 0.008; b++; pts.push(surf(u, v, h)); }
+        else if (s % 3 === 0) pts.push(surf(u, v, h));
+      }
+      mathLine(project, pts, FX_COLS[(j + Math.floor(age / 4)) % FX_COLS.length], 1.4, k);
+    });
+  } else if (kind === 'corkscrew') {
+    const two = age > beat * 16 && energy > 0.45, turns = inBreak > 0.3 ? 9 : 5.5, R = 0.35 + energy * 0.5;
+    (two ? [1, -1] : [1]).forEach((dir, j) => {
+      const pts = [];
+      for (let s = 0; s <= 260; s++) { const f = s / 260, th = f * turns * Math.PI * 2 * dir + age * 2.2 * dir + j * Math.PI; pts.push(surf(Math.cos(th) * R * 1.25, f, 0.25 + Math.sin(th) * R * 0.7)); }
+      mathLine(project, pts, j ? FX_COLS[1] : base, 1.5, k);
+    });
+  } else if (kind === 'slices') {
+    if (newBeat) (math.slices || (math.slices = [])).push({ t0: age, v: 1 - ((bi % 10) + 0.5) / 10, col: FX_COLS[bi % FX_COLS.length] });
+    math.slices = (math.slices || []).filter(q => age - q.t0 < beat * 3);
+    for (const q of math.slices) {
+      const fade = Math.max(0, 1 - (age - q.t0) / (beat * 3)) * k, row = rowAtV(q.v), top = [], floor = [];
+      for (let i = 0; i < POINTS; i += 3) { const u = -1 + 2 * i / (POINTS - 1); top.push(surf(u, q.v, row[i] * AMP + 0.01)); floor.push(surf(u, q.v, 0)); }
+      polyFill(project, top.concat(floor.reverse()), q.col, 0.28 * fade, fade, 1.6);
+    }
+  }
+}
 let mathMs = 0;
 function drawMath(project) { const t0 = performance.now(); drawMathInner(project); mathMs = mathMs * 0.9 + (performance.now() - t0) * 0.1; }
 function drawMathInner(project) {
@@ -1662,6 +1737,7 @@ function drawMathInner(project) {
   const k = Math.min(1, age / 0.6, (math.life - age) / 1.2), bi = Math.floor(age / beat), newBeat = bi !== math.beatI;
   math.beatI = bi;
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  if (WAVE_FX.includes(math.kind)) { drawWaveFx(project, age, beat, k, bi, newBeat); ctx.restore(); return; }
   if (math.kind === 'contour') {
     // five levels that step up the mountains one notch per beat; colour runs from blue (low) to red (high)
     const N = 4, step = 0.72 / N, off = ((age / beat) % 1) * step, COLS = ['#2f5bff', '#22d3ee', '#a78bfa', '#ff4d6d'];
@@ -2206,7 +2282,7 @@ function runIntro() {
   later(6400, () => {
     [...intro.querySelectorAll('nav a')].forEach((a, k) => {
       const target = [...document.querySelectorAll('nav.site a')].find(t => t.getAttribute('href') === a.getAttribute('href'));
-      if (!target) return;
+      if (!target || !target.offsetParent) { a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: k * 140, fill: 'forwards' }); return; }   // not shown right now (see the music switch)
       const from = a.getBoundingClientRect(), to = target.getBoundingClientRect();
       const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
       const sc = Math.max(0.35, Math.min(1, to.width / from.width)), dir = k % 2 ? -1 : 1;
@@ -2968,6 +3044,24 @@ const pickOneStable = list => list[Math.floor(performance.now() / 1500) % list.l
 setInterval(() => { if (!chairBusy && performance.now() - lastSans > 200000 && performance.now() - lastPeek > 20000 && Math.random() < 0.3) sansRun(); }, 25000);   // every few minutes
 window.JN_sanassi = () => { chairBusy = false; sansRun(true); };
 
+// The switch: while music plays the site is James Normal (the name's last letter flips to L, and the header shows Music, Agents
+// and Bar); when it stops (for more than a few seconds, so a gap between tracks doesn't flicker it) it is James Norman again,
+// with Blog and About.
+{
+  let on = null, offSince = 0;
+  const set = v => {
+    on = v; document.body.classList.toggle('music-on', v);
+    const sl = [...document.querySelectorAll('#nameSlot .sl')], last = sl[sl.length - 1];
+    if (last && last.textContent !== (v ? 'L' : 'N')) { last.textContent = v ? 'L' : 'N'; try { last.animate([{ transform: 'rotateX(90deg)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' }); } catch (e) { /* fine */ } }
+    const nm = document.querySelector('.intro .name i'); if (nm) nm.textContent = v ? 'Normal' : 'Norman';
+    $('nameSlot').setAttribute('aria-label', v ? 'James Normal' : 'James Norman');
+  };
+  setInterval(() => {
+    const now = !!musicOn();
+    if (now) { offSince = 0; if (on !== true) set(true); }
+    else if (on !== false) { if (on === null) set(false); else if (!offSince) offSince = performance.now(); else if (performance.now() - offSince > 4000) set(false); }
+  }, 300);
+}
 // what the stage acts (assets/acts.js) need from this page
 window.JN_host = { fig: FIG, famFig, musicOn: () => !!musicOn(), busy: () => chairBusy, setBusy: v => { chairBusy = v; }, calm: () => calm,
   ready: () => document.body.classList.contains('intro-done'), peekAgo: () => performance.now() - lastPeek, beat: () => (window.JN_BEAT ? window.JN_BEAT().period : 0.48) };
