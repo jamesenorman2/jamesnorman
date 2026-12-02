@@ -54,7 +54,7 @@ if (!/^\/admin/.test(location.pathname)) { const ps = document.createElement('sc
 // shows the Blog. Home and About are always there. A few seconds' grace, so a gap between tracks doesn't flicker it.
 (() => {
   if (/^\/admin/.test(location.pathname)) return;
-  const MUSIC = ['/music/', '/night-shift/', '/bar/'], WORK = ['/blog/'];
+  const MUSIC = ['/music/', '/night-shift/', '/bar/'], WORK = ['/security/', '/blog/'];
   const playing = () => { try { return !!(window.parent !== window && window.parent.JN_BEAT && window.parent.JN_BEAT().playing); } catch (e) { return false; } };
   let on = null, offSince = 0;
   const apply = v => {
