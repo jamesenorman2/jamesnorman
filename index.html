@@ -581,6 +581,7 @@ function followScore() {
   }
   // no cue sheet yet: every so often, a colour or scanner moment
   if (clockT > freeLookUntil) {
+    if (look === 'plain' && scene !== 'rest' && clockT < sceneEnd) { freeLookUntil = clockT + 3; return; }   // wait for a gap between effects
     if (look !== 'plain') { look = 'plain'; lookColour = null; freeLookUntil = clockT + 25 + Math.random() * 35; }
     else {
       look = ['colour-line', 'scanner', 'colour-wash', 'mirror', 'spikes', 'sheet', 'sheet'][Math.floor(Math.random() * 7)];   // the scanning sheet (James's pick) comes round a little more often
@@ -1281,8 +1282,8 @@ function autoGlow() {
 }
 // The light director: effects take turns a phrase at a time (16 beats), so the show has a shape.
 // Each phrase gets one scene, which runs for the first part of the phrase and then leaves space.
-let scene = 'rest', sceneEnd = 0, nextPhrase = 0, sceneI = 0, sceneColour = 'green';
-const SCENES = ['mounted', 'tunnel', 'fan', 'delaunay', 'rake', 'web', 'mounted', 'rivers', 'scan', 'rgb', 'slices', 'mounted', 'uv', 'bounce', 'fan', 'contour', 'web', 'tunnel', 'shine', 'glow', 'fan', 'fourier'];   // the RGB laser: one phrase in eleven
+let scene = 'rest', sceneEnd = 0, nextPhrase = 0, sceneI = 0, sceneColour = 'green', restTurn = true;
+const SCENES = ['mounted', 'tunnel', 'fan', 'delaunay', 'rake', 'web', 'mounted', 'rivers', 'scan', 'rgb', 'slices', 'mounted', 'uv', 'fan', 'contour', 'web', 'tunnel', 'shine', 'glow', 'fan', 'fourier'];   // the RGB laser: one phrase in eleven
 function playScene(name, colour) {
   scene = name; sceneColour = colour;
   if (name === 'mounted' || name === 'fan' || name === 'rgb') fireMoment({ type: 'laser', mount: name === 'mounted' || (name === 'rgb' && Math.random() < 0.5), rgb: name === 'rgb', colour });
@@ -1290,12 +1291,12 @@ function playScene(name, colour) {
   else if (name === 'web') { lasers.length = 0; fireMoment({ type: 'web', colour }); }
   else if (name === 'scan') fireMoment({ type: 'scan', colour });
   else if (name === 'glow') nextGlow = clockT;                                          // the red light
-  else if (MATH.includes(name)) startMath(name, colour, name === 'fourier' || name === 'lissajous' || name === 'tunnel' ? 12 : 9);
+  else if (MATH.includes(name)) startMath(name, colour, name === 'fourier' || name === 'lissajous' || name === 'tunnel' ? 9 : 7);
   else if (name === 'uv') { if (clockT - lastUv > 40) startUv(); fireMoment({ type: 'laser', mount: true, colour: 'violet' }); }
 }
 // Agent Lloyd's plan: a lighting state per section of the track, played a phrase at a time,
 // with the phrases counted from the start of each section so the changes land on the music.
-const LLOYD_SHARE = { off: 0, low: 0.5, medium: 0.6, high: 0.8, peak: 1 };
+const LLOYD_SHARE = { off: 0, low: 0.4, medium: 0.5, high: 0.6, peak: 0.75 };   // leave space after each effect: mesmerising, not too much
 function lloydLights() {
   const t = (scPos + (scPlaying ? performance.now() - scPosAt : 0)) / 1000;
   const st = score.states.find(x => t >= x.at && t < x.until), P = Math.max(6, Math.min(40, score.phrase || 16));
@@ -1303,7 +1304,7 @@ function lloydLights() {
   if (key === lloydKey) return;
   lloydKey = key;
   if (st !== lloydState) { lloydState = st; lloydI = 0; }
-  if (!st || st.intensity === 'off' || (st.intensity === 'low' && k % 2)) { scene = 'rest'; return; }
+  if (!st || st.intensity === 'off' || ((st.intensity === 'low' || st.intensity === 'medium') && k % 2)) { scene = 'rest'; return; }   // a quiet phrase between effects
   const cols = st.colours && st.colours.length ? st.colours : ['red'];
   playScene(st.scenes[lloydI++ % st.scenes.length], cols[Math.floor(Math.random() * cols.length)]);
   sceneEnd = clockT + P * LLOYD_SHARE[st.intensity];
@@ -1315,8 +1316,9 @@ function autoLasers() {
   else if (clockT >= nextPhrase) {
     // no plan from Lloyd yet: effects take turns a phrase (16 beats) at a time
     const phrase = Math.max(6, Math.min(10, 16 * beat));
-    nextPhrase = clockT + phrase; sceneEnd = clockT + phrase * 0.8;
-    if (inBreak > 0.5) { if (sceneI++ % 2) playScene('scan', pick()); else scene = 'rest'; }   // breakdowns: space, the odd scan line
+    nextPhrase = clockT + phrase; sceneEnd = clockT + phrase * 0.65;
+    if ((restTurn = !restTurn)) { scene = 'rest'; }                               // every other phrase is left empty, so each effect has room
+    else if (inBreak > 0.5) { if (sceneI++ % 2) playScene('scan', pick()); else scene = 'rest'; }   // breakdowns: space, the odd scan line
     else if (energy < 0.2) scene = 'rest';
     else { const name = SCENES[sceneI++ % SCENES.length]; playScene(name, name === 'shine' ? ['red', 'red', 'cyan', 'violet'][Math.floor(Math.random() * 4)] : pick()); }
   }
@@ -1616,7 +1618,7 @@ window.JN_lightning = n => { lastBolt = -99; strikeLightning(n || 1); };   // tr
 // fourier: spinning circles (a Fourier series) tracing a ridge line, sharpening as harmonics join
 // lissajous: a 3D Lissajous knot above a peak, turning with the tempo
 // rivers: light running downhill along the steepest descent from the peaks
-const MATH = ['contour', 'delaunay', 'fourier', 'rivers', 'tunnel', 'rake', 'bounce', 'slices'];   // (the corkscrew was taken out: James didn't like the spinning)   // (the red Lissajous knot was taken out: it looked messy over the terrain)
+const MATH = ['contour', 'delaunay', 'fourier', 'rivers', 'tunnel', 'rake', 'slices'];   // (the corkscrew and the bounce were taken out: James didn't like them)   // (the red Lissajous knot was taken out: it looked messy over the terrain)
 let math = null;
 function startMath(kind, colour, life) {
   math = { kind, t0: clockT, life: life || 9, colour: PALETTE[colour] || colour || PALETTE.cyan, beatI: -1 };
@@ -1665,9 +1667,8 @@ function mathLine(project, pts, col, w, a) {             // a glowing polyline o
 // ─── Five laser shows that play on the waveform itself (James's picks, December 2026) ───
 // tunnel: rings shaped like the waveform at that point, mirrored into a loop, rushing towards you, one a beat
 // rake: a laser at the far horizon sweeps a fan of beams across the terrain; each stops where it hits a peak, so peaks cast shadows
-// bounce: beams fired from the near edge bounce off the peaks, zigzagging away; louder means more bounces
 // slices: on every kick one row lights up as a solid plane of light, a cross-section of the music, marching along the track
-const WAVE_FX = ['tunnel', 'rake', 'bounce', 'slices'];
+const WAVE_FX = ['tunnel', 'rake', 'slices'];
 const FX_COLS = ['#22d3ee', '#ff48e0', '#4ade80', '#ffb000', '#a78bfa'];
 const rowAtV = v => { const a = Math.max(0, Math.min(SHOW - 1, Math.round((1 - v) * SHOW - rowClock))); return history[(head - a + TOTAL) % TOTAL]; };
 const hAt = (u, v) => { const row = rowAtV(v), i = Math.max(0, Math.min(POINTS - 1, Math.round((u + 1) / 2 * (POINTS - 1)))); return row[i] * AMP; };
@@ -1703,20 +1704,6 @@ function drawWaveFx(project, age, beat, k, bi, newBeat) {
     }
     math.hits = hits.filter(q => age - q.t0 < 1.2).slice(-120);
     for (const q of math.hits) { project(q.p, 0); if (PZ[0] < 0) continue; ctx.fillStyle = base; ctx.globalAlpha = (1 - (age - q.t0) / 1.2) * k; ctx.beginPath(); ctx.arc(PX[0], PY[0], 1.4, 0, 7); ctx.fill(); }   // where they land, glowing on the peaks
-  } else if (kind === 'bounce') {
-    const maxB = 3 + Math.round(energy * 5);
-    [-0.55, 0, 0.55].forEach((u0, j) => {
-      let u = u0 + Math.sin(age * 0.7 + j) * 0.15, v = 0.01, h = 0.5, du = (j - 1) * 0.004 + Math.sin(age * 0.5 + j * 2) * 0.004, dh = -0.006, b = 0;
-      const pts = [surf(u, v, h)];
-      for (let s = 0; s < 220 && v < 1 && b <= maxB; s++) {
-        v += 0.0055; u += du; h += dh; dh -= 0.00045;                                    // falls gently towards the terrain
-        if (u < -1 || u > 1) { du = -du; u = Math.max(-1, Math.min(1, u)); }
-        const ground = hAt(u, v);
-        if (h <= ground) { h = ground; const slope = hAt(Math.min(1, u + 0.03), v) - hAt(Math.max(-1, u - 0.03), v); du = -du - slope * 0.05; dh = Math.abs(dh) * 0.85 + 0.008; b++; pts.push(surf(u, v, h)); }
-        else if (s % 3 === 0) pts.push(surf(u, v, h));
-      }
-      mathLine(project, pts, FX_COLS[(j + Math.floor(age / 4)) % FX_COLS.length], 1.4, k);
-    });
   } else if (kind === 'slices') {
     if (newBeat) (math.slices || (math.slices = [])).push({ t0: age, v: 1 - ((bi % 10) + 0.5) / 10, col: FX_COLS[bi % FX_COLS.length] });
     math.slices = (math.slices || []).filter(q => age - q.t0 < beat * 3);
