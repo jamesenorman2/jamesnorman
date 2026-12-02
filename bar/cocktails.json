@@ -10572,41 +10572,6 @@
    "notes": []
   },
   {
-   "id": "liquid-cocaine",
-   "title": "Liquid Cocaine",
-   "glass": "Shot glass",
-   "length": "shot",
-   "method": "shaken",
-   "alcoholFree": false,
-   "place": "USA",
-   "year": "1980s to 1990s",
-   "history": "Several unrelated recipes share the name — Jägermeister and Goldschläger, or 151 rum and peppermint. All of them are strong, which is the only thing the name reliably promises.",
-   "author": null,
-   "sourceUrl": null,
-   "servings": 1,
-   "ingredients": [
-    {
-     "name": "jägermeister",
-     "qty": "15",
-     "unit": "ml"
-    },
-    {
-     "name": "peppermint schnapps",
-     "qty": "15",
-     "unit": "ml"
-    },
-    {
-     "name": "overproof rum",
-     "qty": "15",
-     "unit": "ml"
-    }
-   ],
-   "steps": [
-    "Shake jägermeister, peppermint schnapps and overproof rum briefly with ice, then strain into a shot glass."
-   ],
-   "notes": []
-  },
-  {
    "id": "long-beach-iced-tea",
    "title": "Long Beach Iced Tea",
    "glass": "Highball glass",
@@ -17583,41 +17548,6 @@
     "Combine tequila Don Julio Reposado, Malbec wine, pomegranate juice and simple syrup into a cocktail shaker filled with ice.",
     "Shake vigorously and strain into a wine glass.",
     "Garnish with an orange wheel."
-   ],
-   "notes": []
-  },
-  {
-   "id": "surfer-on-acid",
-   "title": "Surfer on Acid",
-   "glass": "Shot glass",
-   "length": "shot",
-   "method": "shaken",
-   "alcoholFree": false,
-   "place": "USA",
-   "year": "1990s",
-   "history": "Jägermeister with coconut rum and pineapple — the combination that convinced a generation Jägermeister could taste tropical.",
-   "author": null,
-   "sourceUrl": null,
-   "servings": 1,
-   "ingredients": [
-    {
-     "name": "jägermeister",
-     "qty": "22",
-     "unit": "ml"
-    },
-    {
-     "name": "coconut rum",
-     "qty": "22",
-     "unit": "ml"
-    },
-    {
-     "name": "pineapple juice",
-     "qty": "22",
-     "unit": "ml"
-    }
-   ],
-   "steps": [
-    "Shake jägermeister, coconut rum and pineapple juice briefly with ice, then strain into a shot glass."
    ],
    "notes": []
   },

@@ -183,7 +183,7 @@ function renderIncidents(desk) {
 }
 
 function renderPost(p) {
-  if (!p) { $('post').innerHTML = '<article class="post"><div class="kicker">Coming up</div><h2 class="title">The first post is being written</h2><p class="dek">The research desk runs once a day. Check back soon.</p></article>'; return; }
+  if (!p) { $('post').innerHTML = '<article class="post"><div class="kicker">Soon</div><h2 class="title">The first post is being written</h2><p class="dek">The research desk runs once a day. Check back soon.</p></article>'; return; }
   $('post').innerHTML = `<article class="post" id="p${p.id}">
     <div class="kicker">${esc(TOPIC[p.topic] || p.topic)}</div>
     <h2 class="title">${esc(p.title)}</h2>

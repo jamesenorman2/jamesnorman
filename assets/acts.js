@@ -1,6 +1,6 @@
 /* The stage acts: short daft routines the agents do on the front page, in the strip just above the seek waveform.
    James picked these by vote (December 2026, two rounds). Each act belongs to one agent. A random act comes on by itself
-   about ten seconds after the page opens, then every 45 to 90 seconds, each act once before any
+   about ten seconds after the music starts, then every 45 to 90 seconds, each act once before any
    repeats; the little stick man in the corner deals them first too.
    What they say lives in stickmen.js (DEFAULTS), so it can be changed on the admin page like the others.
 
@@ -169,28 +169,6 @@
       if (t >= 3.6 && t < 5) { const u = seg(t, 3.6, 5); let dd = ''; for (const p of s.dust) dd += `M${P(hand[0] + 4 + p[0] * u, hand[1] - 4 + p[1] * u)}h.1`; L.push({ d: dd, s: '#bfa98a', w: 2.2, o: 1 - u }); T.push({ t: 'FFFFT', x: hand[0] + 16, y: hand[1] - 16, s: 8 }); }
       if (t > 11.2 && t < 13.6) say = sayAt(m, k.line('say'));
       return { L, T, names: [['OLD SCHOOL', x]], say, done: t > 12.6 && x < -40 };
-    } };
-
-  // GCHQ: a bush that shuffles across in time with the music, freezes in the quiet bits, and looks about with binoculars.
-  ACTS.bush = { agent: 'GCHQ', init: () => ({}),
-    frame(t, k) {
-      const L = [], T = [], b = k.beat, W = k.W;
-      const mv = [[0, 3], [4.6, 6.6], [8, 10.4]], total = 7.4; let m = 0, moving = false;
-      for (const [a, z] of mv) { if (t > a) m += min(t, z) - a; if (t >= a && t < z) moving = true; }
-      const steps = m / b, me = (Math.floor(steps) + ease((steps % 1) * 1.6)) * b;
-      const bx = -50 + (W + 100) * me / total, hopY = moving ? abs(S(steps * PI)) * 3 : 0;
-      const cs = [[-15, -13, 10], [0, -20, 12.5], [15, -13, 10], [-8, -6, 9], [9, -6, 9]], gy = G - 3 - hopY;
-      const bd = cs.map(c => circ(bx + c[0], gy + c[1], c[2])).join('');
-      if (moving) { const q = S(steps * PI * 2) * 3; L.push({ d: `M${P(bx - 6, G - 4)}L${P(bx - 6 + q, G)}M${P(bx + 6, G - 4)}L${P(bx + 6 - q, G)}` }); }
-      const look = (t > 3 && t < 4.6) || (t > 6.6 && t < 8);
-      if (look) {                                                                                 // binoculars poke out the top and look one way, then the other
-        const up = ease(min((t > 6.6 ? t - 6.6 : t - 3) * 3, 1)), lx = bx + 2 + S((t > 6.6 ? t - 6.6 : t - 3) * 2.2) * 5, ly = gy - 30 - up * 8;
-        L.push({ d: `M${P(lx, gy - 26)}V${n1(ly + 3)}` + circ(lx - 3, ly, 2.6) + circ(lx + 3, ly, 2.6), w: 1.4 });
-      }
-      L.push({ d: bd, s: '#3fbf6a', w: 3 }); L.push({ d: bd, s: 'none', f: '#0c2614' });
-      L.push({ d: `M${P(bx - 10, gy - 14)}l3 -3M${P(bx + 4, gy - 22)}l3 -2M${P(bx + 12, gy - 9)}l-2 -3`, s: '#3fbf6a', w: 1 });
-      if (moving && Math.floor(t * 2) % 3 === 0) T.push({ t: 'rustle', x: bx, y: gy - 40, s: 7, o: 0.6 });
-      return { L, T, names: look ? [['GCHQ', bx]] : [], say: t > 6.7 && t < 8.2 ? [k.line('say'), bx, gy - 48] : null, done: t > 10.6 };
     } };
 
   // GCHQ: taps a message out in Morse on the beat; the subtitles spell it out underneath.
@@ -1029,7 +1007,7 @@
   setInterval(() => {
     const h = host(), sm = SM(); if (!h || !sm || current) return;
     const now = performance.now();
-    if (now < nextAuto || h.busy() || h.calm() || !h.ready() || h.peekAgo() < 4000 || document.hidden) return;
+    if (now < nextAuto || h.busy() || h.calm() || !h.ready() || h.peekAgo() < 4000 || document.hidden || !document.body.classList.contains('music-on')) return;   // the stick men only come out once play has been pressed
     const all = Object.keys(ACTS).filter(id => sm.on(id)); if (!all.length) return;
     let fresh = all.filter(id => !played.includes(id)); if (!fresh.length) { played = []; fresh = all; }   // every act comes round before any repeats
     const due = fresh.filter(id => sm.here(id)), pool = due.length && Math.random() < 0.35 ? due : fresh;

@@ -103,8 +103,6 @@
       slots: [{ key: 'say', when: 'The trainers, once the smoke clears', lines: ['Bit much?', 'Is it meant to do that?', 'Lloyd out.'] }] },
     { id: 'frisbee', agent: 'OLD SCHOOL', name: 'Vinyl Frisbee', does: 'Pulls a record from his crate, blows the dust off, spins it on one finger and throws it off the screen. It boomerangs back and knocks his cap off.',
       slots: [{ key: 'say', when: 'After it knocks his cap off', lines: ['Mint condition. Was.', 'Rare pressing. Rarer now.', 'Still sounds better than streaming.'] }] },
-    { id: 'bush', agent: 'GCHQ', name: 'Spy in a Bush', does: 'A bush shuffles across the strip in time with the music and freezes dead still twice, with binoculars poking out of the top.',
-      slots: [{ key: 'say', when: 'The second time the bush stops', lines: ['Threat level: groovy.', 'Nothing to see here. I am a bush.', 'Target is dancing. Repeat: dancing.'] }] },
     { id: 'morse', agent: 'GCHQ', name: 'Morse Code', does: 'Sits at a little Morse key and taps out a message on the beat. The dots and dashes show above the key and the letters spell out underneath, one every two beats.',
       slots: [
         { key: 'msg', when: 'The message he taps out (letters, numbers and spaces only, up to 14)', lines: ['NICE TUNE', 'MORE BASS', 'TURN IT UP', 'SEND SNACKS'] },

@@ -210,6 +210,12 @@
   nav.site a:hover{color:#fff}
   /* the switch: music playing = James Normal (Music, Agents, Bar, About); otherwise James Norman (Blog, About). About shows the matching side. */
   body:not(.music-on) nav.site a.mus,body.music-on nav.site a.wrk{display:none}
+  /* with no music: no stick men, no track or who picked it, and the play and skip buttons sit in the bottom corners; press play and they glide up */
+  body:not(.music-on) .stickbtn,body:not(.music-on) #acts,body:not(.music-on) .family,body:not(.music-on) .chairman,body:not(.music-on) .peek,body:not(.music-on) .argon,body:not(.music-on) .bigplay{display:none!important}
+  body:not(.music-on) .bottom .right,body:not(.music-on) #scrub{visibility:hidden}
+  .transport,.skip{transition:bottom .7s cubic-bezier(.2,.8,.2,1),left .7s cubic-bezier(.2,.8,.2,1),right .7s cubic-bezier(.2,.8,.2,1)}
+  body:not(.music-on):not(.shell-on) .transport{bottom:calc(1rem + env(safe-area-inset-bottom,0px));left:max(1rem,env(safe-area-inset-left,0px))}
+  body:not(.music-on):not(.shell-on) .skip{bottom:calc(1rem + env(safe-area-inset-bottom,0px));right:max(1rem,env(safe-area-inset-right,0px))}
   .right{display:flex;flex-direction:column;align-items:flex-end;gap:.6rem;min-width:0}
   @media(max-width:700px){nav.site{gap:.9rem}.top{gap:.9rem}.right{align-items:center}}
   @keyframes fi{to{opacity:1}}
@@ -304,7 +310,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 <div class="drop">Release to play</div>
 <input type="file" id="file" accept="audio/*">
 
-<script src="/assets/stickmen.js?v=20"></script>
+<script src="/assets/stickmen.js?v=21"></script>
 <script>
 (() => {
 'use strict';
@@ -1479,9 +1485,9 @@ function drawMoments(project) {
         beams.push([ox, oy, ex, ey, col, k]);
         ctx.strokeStyle = col;
         if (fogK > 0.02) { ctx.globalAlpha = 0.06 * fogK * k; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke(); }   // the beam lit up in the smoke
-        ctx.globalAlpha = (0.1 + 0.1 * fogK) * k; ctx.lineWidth = 2.5 + 3 * fogK; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.globalAlpha = (0.1 + 0.1 * fogK) * k; ctx.lineWidth = 1.5 + 1.8 * fogK; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
         ctx.globalCompositeOperation = 'source-over';                                 // solid colour over the white lines: no glittery crossings
-        ctx.globalAlpha = k; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.globalAlpha = k; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
         ctx.globalCompositeOperation = 'lighter';
       }
       ctx.globalAlpha = k; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, oy, 3, 0, TAU); ctx.fill();
@@ -1546,8 +1552,8 @@ function drawRoots(project) {
         if (prev) {
           const heat = Math.max(0, 1 - (front - t) / 55), a = (0.25 + 0.75 * heat) * fade;
           if (a > 0.02) {
-            ctx.strokeStyle = r.colour; ctx.globalAlpha = 0.35 * a; ctx.lineWidth = w * 2.8; ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(cur[0], cur[1]); ctx.stroke();
-            ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = heat > 0.75 ? '#e6dcff' : r.colour; ctx.globalAlpha = a; ctx.lineWidth = w * 1.2; ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(cur[0], cur[1]); ctx.stroke(); ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = r.colour; ctx.globalAlpha = 0.3 * a; ctx.lineWidth = Math.min(2.2, w * 2.8); ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(cur[0], cur[1]); ctx.stroke();
+            ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = heat > 0.75 ? '#e6dcff' : r.colour; ctx.globalAlpha = a; ctx.lineWidth = Math.min(0.9, w * 1.2); ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(cur[0], cur[1]); ctx.stroke(); ctx.globalCompositeOperation = 'lighter';
           }
         }
         prev = cur;
@@ -1593,7 +1599,7 @@ function drawLightning(project) {
     const k = age < 0.08 ? 1 : age < 0.16 ? 0.35 : age < 0.26 ? 0.9 : Math.max(0, 1 - (age - 0.26) / 0.44);
     const L = Math.hypot(ex - sx, ey - sy), ux = (ex - sx) / L, uy = (ey - sy) / L;
     const map = ([t, o]) => [sx + ux * t * L - uy * o * L, sy + uy * t * L + ux * o * L];
-    const path = (pts, w, a, col) => { ctx.strokeStyle = col; ctx.globalAlpha = a * k; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = map(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); };
+    const path = (pts, w, a, col) => { ctx.strokeStyle = col; ctx.globalAlpha = a * k; ctx.lineWidth = Math.min(w, 1); ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = map(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); };
     path(b.shape.pts, 7, 0.08, b.colour); path(b.shape.pts, 2.8, 0.25, b.colour); path(b.shape.pts, 1.6, 1, '#ffffff');
     for (const f of b.shape.forks) { path(f, 2.2, 0.18, b.colour); path(f, 1, 0.7, '#ffffff'); }
     const r = 26 + 30 * k, g = ctx.createRadialGradient(ex, ey, 0, ex, ey, r);       // the strike lights up the peak
@@ -1648,8 +1654,9 @@ function delaunay(pts) {                                  // Bowyer–Watson, in
 }
 function mathLine(project, pts, col, w, a) {             // a glowing polyline of world points (null breaks it)
   ctx.strokeStyle = col; ctx.lineJoin = 'round';
-  for (const [ww, aa] of [[w * 2.2, 0.14], [w, 1]]) {
-    if (ww === w) ctx.globalCompositeOperation = 'source-over';
+  const tw = Math.min(w, 0.9);                                 // nice and thin, whatever width was asked for (James's call)
+  for (const [ww, aa] of [[tw * 2.4, 0.08], [tw, 1]]) {
+    if (ww === tw) ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = aa * a; ctx.lineWidth = ww; ctx.beginPath(); let pen = false;
     for (const p of pts) { if (!p) { pen = false; continue; } project(p, 0); if (PZ[0] < 0) { pen = false; continue; } if (pen) ctx.lineTo(PX[0], PY[0]); else { ctx.moveTo(PX[0], PY[0]); pen = true; } }
     ctx.stroke(); ctx.globalCompositeOperation = 'lighter';
@@ -1668,7 +1675,7 @@ const hAt = (u, v) => { const row = rowAtV(v), i = Math.max(0, Math.min(POINTS -
 function polyFill(project, pts, col, fillA, lineA, w) {   // a filled shape of world points, with a bright edge
   const xy = []; for (const p of pts) { project(p, 0); if (PZ[0] < 0) return; xy.push([PX[0], PY[0]]); }
   ctx.beginPath(); xy.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
-  ctx.fillStyle = col; ctx.globalAlpha = fillA; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha = lineA; ctx.stroke();
+  ctx.fillStyle = col; ctx.globalAlpha = fillA; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = Math.min(w, 0.9); ctx.globalAlpha = lineA; ctx.stroke();
 }
 function drawWaveFx(project, age, beat, k, bi, newBeat) {
   const kind = math.kind, base = math.colour;
@@ -1696,7 +1703,7 @@ function drawWaveFx(project, age, beat, k, bi, newBeat) {
       mathLine(project, pts, base, 1.1, 0.75 * k);
     }
     math.hits = hits.filter(q => age - q.t0 < 1.2).slice(-120);
-    for (const q of math.hits) { project(q.p, 0); if (PZ[0] < 0) continue; ctx.fillStyle = base; ctx.globalAlpha = (1 - (age - q.t0) / 1.2) * k; ctx.beginPath(); ctx.arc(PX[0], PY[0], 2.2, 0, 7); ctx.fill(); }   // where they land, glowing on the peaks
+    for (const q of math.hits) { project(q.p, 0); if (PZ[0] < 0) continue; ctx.fillStyle = base; ctx.globalAlpha = (1 - (age - q.t0) / 1.2) * k; ctx.beginPath(); ctx.arc(PX[0], PY[0], 1.4, 0, 7); ctx.fill(); }   // where they land, glowing on the peaks
   } else if (kind === 'bounce') {
     const maxB = 3 + Math.round(energy * 5);
     [-0.55, 0, 0.55].forEach((u0, j) => {
@@ -1778,7 +1785,7 @@ function drawMathInner(project) {
       coef.sort((x, y) => (x.q === 0 ? -1 : y.q === 0 ? 1 : y.r - x.r));
       const T = (age / (beat * 8)) % 1;                    // one trace every two bars
       const at = t => { let x = 0, y = 0; for (const c of coef) { const an = TAU * c.q * t; x += c.re * Math.cos(an) - c.im * Math.sin(an); y += c.re * Math.sin(an) + c.im * Math.cos(an); } return [x, y]; };
-      ctx.strokeStyle = math.colour; ctx.lineWidth = 1.5; ctx.globalAlpha = k; ctx.beginPath();
+      ctx.strokeStyle = math.colour; ctx.lineWidth = 0.9; ctx.globalAlpha = k; ctx.beginPath();
       for (let s = 0; s <= 160; s++) { const p = at(T * s / 160); if (s) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
       ctx.stroke();
       let x = 0, y = 0;
@@ -1897,9 +1904,9 @@ function drawWeb(project) {
     if (!p || !q) continue;
     const fresh = n >= web.links - 2 ? Math.max(0, 1 - (clockT - web.lastLink) / (beat * 0.6)) : 0;   // the newest strands flare as they land
     beams.push([p[0], p[1], q[0], q[1], web.colour, k]);
-    ctx.globalAlpha = (0.14 + 0.3 * fresh) * k; ctx.lineWidth = 2.5 + 2.5 * fresh; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+    ctx.globalAlpha = (0.14 + 0.3 * fresh) * k; ctx.lineWidth = 1.5 + 1.5 * fresh; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
     ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = k; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+    ctx.globalAlpha = k; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
     ctx.globalCompositeOperation = 'lighter';
   }
   ctx.fillStyle = '#fff';
@@ -1920,9 +1927,9 @@ function drawScan(project) {
   const pts = [];
   for (let i = 0; i < POINTS; i += 2) { project(surf(-1 + 2 * i / (POINTS - 1), v, row[i] * AMP), 0); pts.push(PZ[0] > 0 ? [PX[0], PY[0]] : null); }
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = scan.colour; ctx.lineJoin = 'round';
-  for (const [w, al] of [[5, 0.12], [2.4, 0.3], [1.2, 1]]) {
-    if (w < 2) ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = al * k; ctx.lineWidth = w; ctx.beginPath(); let pen = false;
+  for (const [w, al] of [[2.6, 0.08], [1.4, 0.2], [0.8, 1]]) {
+    if (w < 1) ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = al * k; ctx.lineWidth = Math.min(w, w < 1.5 ? 0.9 : 2.2); ctx.beginPath(); let pen = false;
     for (const p of pts) { if (!p) { pen = false; continue; } if (pen) ctx.lineTo(p[0], p[1]); else { ctx.moveTo(p[0], p[1]); pen = true; } }
     ctx.stroke();
   }
@@ -2037,9 +2044,9 @@ function drawMountedLaser(l, project) {
       beams.push([ox, oy, ex, ey, col, k]);
       ctx.strokeStyle = col;
       if (fogK > 0.02) { ctx.globalAlpha = 0.06 * fogK * k; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke(); }   // the beam lit up in the smoke
-        ctx.globalAlpha = (0.1 + 0.1 * fogK) * k; ctx.lineWidth = 2.5 + 3 * fogK; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.globalAlpha = (0.1 + 0.1 * fogK) * k; ctx.lineWidth = 1.5 + 1.8 * fogK; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = k; ctx.lineWidth = side ? 1 : 1.3; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.globalAlpha = k; ctx.lineWidth = side ? 0.7 : 0.9; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
       ctx.globalCompositeOperation = 'lighter';
     }
     ctx.globalAlpha = k; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, oy, 2.6, 0, TAU); ctx.fill();
@@ -3049,17 +3056,21 @@ window.JN_sanassi = () => { chairBusy = false; sansRun(true); };
 // with Blog and About.
 {
   let on = null, offSince = 0;
+  const syncName = () => {                         // the last letter of the name in the header: L while music plays, N otherwise (only once the intro has landed it)
+    const sl = [...document.querySelectorAll('#nameSlot .sl')], last = sl[sl.length - 1], want = on ? 'L' : 'N';
+    if (!last || last.textContent === want || !document.body.classList.contains('name-landed')) return;
+    last.textContent = want; try { last.animate([{ transform: 'rotateX(90deg)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' }); } catch (e) { /* fine */ }
+  };
   const set = v => {
     on = v; document.body.classList.toggle('music-on', v);
-    const sl = [...document.querySelectorAll('#nameSlot .sl')], last = sl[sl.length - 1];
-    if (last && last.textContent !== (v ? 'L' : 'N')) { last.textContent = v ? 'L' : 'N'; try { last.animate([{ transform: 'rotateX(90deg)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' }); } catch (e) { /* fine */ } }
-    const nm = document.querySelector('.intro .name i'); if (nm) nm.textContent = v ? 'Normal' : 'Norman';
     $('nameSlot').setAttribute('aria-label', v ? 'James Normal' : 'James Norman');
+    syncName();
   };
   setInterval(() => {
     const now = !!musicOn();
     if (now) { offSince = 0; if (on !== true) set(true); }
     else if (on !== false) { if (on === null) set(false); else if (!offSince) offSince = performance.now(); else if (performance.now() - offSince > 4000) set(false); }
+    syncName();
   }, 300);
 }
 // what the stage acts (assets/acts.js) need from this page
@@ -3234,7 +3245,7 @@ requestAnimationFrame(frame);
 startSoundCloud();
 })();
 </script>
-<script src="/assets/acts.js?v=11"></script>
+<script src="/assets/acts.js?v=13"></script>
 <script src="/assets/config.js"></script>
 <script src="/assets/konami.js"></script>
 </body>
