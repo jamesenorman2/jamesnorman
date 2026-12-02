@@ -1014,11 +1014,12 @@ addEventListener('wheel', e => {
   view.dist = Math.max(0.6, Math.min(30, view.dist * Math.exp(e.deltaY * 0.0012)));
 }, { passive: true });
 let lastTap = 0;
-cv.addEventListener('dblclick', () => { touched(); setMode(view.mode === 'ride' ? 'under' : 'ride'); lastInput = performance.now() - 3000; });
+cv.addEventListener('dblclick', () => { if (source === 'idle') return;   // no music: the camera just drifts round the murmuration, no zoom-in to flick back out of
+  touched(); setMode(view.mode === 'ride' ? 'under' : 'ride'); lastInput = performance.now() - 3000; });
 cv.addEventListener('pointerup', e => {
   if (e.pointerType === 'mouse') return;
   const now = performance.now();
-  if (now - lastTap < 320) { setMode(view.mode === 'ride' ? 'under' : 'ride'); lastInput = now - 3000; }
+  if (now - lastTap < 320 && source !== 'idle') { setMode(view.mode === 'ride' ? 'under' : 'ride'); lastInput = now - 3000; }
   lastTap = now;
 });
 
