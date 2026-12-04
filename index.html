@@ -957,7 +957,7 @@ function onDrop(breakLen) {
   }
 }
 
-let restIn = false, lastRestToggle = 0;     // no music: a double-tap/click flies in close and stays there; again flies back out
+let restIn = false, restDist = null, lastRestToggle = 0;     // restDist: a distance the visitor pinched or scrolled to, held while there's no music     // no music: a double-tap/click flies in close and stays there; again flies back out
 function updateView(dt) {
   clockT += dt;
   const breakNow = music.breakTarget && music.breakFor > 1.5 ? 1 : 0;
@@ -972,15 +972,15 @@ function updateView(dt) {
     if (keys.has('arrowup') || keys.has('w')) view.pitch += dt * 1.2;
     if (keys.has('arrowdown') || keys.has('s')) view.pitch -= dt * 1.2;
   }
-  const resting = source === 'idle'; if (!resting) restIn = false;
+  const resting = source === 'idle'; if (!resting) { restIn = false; restDist = null; }
   if (resting && !user) {                                                         // no music: a small murmuration, no camera moves, no zoom-ins
     if (view.mode !== 'orbit') setMode('orbit');
     if (restIn) {                                                                 // double-tapped in: stay close, and float round like a slow camera
-      view.dist += (3.4 + 0.9 * Math.sin(clockT * 0.11) - view.dist) * Math.min(1, dt * 0.9);
+      view.dist += ((restDist != null ? restDist : 3.4 + 0.9 * Math.sin(clockT * 0.11)) - view.dist) * Math.min(1, dt * 0.9);
       view.pitch += (0.35 + 0.4 * Math.sin(clockT * 0.17 + 1) - view.pitch) * Math.min(1, dt * 0.5);
       view.yaw += dt * (0.1 + 0.05 * Math.sin(clockT * 0.13));
     } else {
-      view.dist += (9.5 - view.dist) * Math.min(1, dt * 0.6);
+      view.dist += ((restDist != null ? restDist : 9.5) - view.dist) * Math.min(1, dt * 0.6);
       view.pitch += (0.5 - view.pitch) * Math.min(1, dt * 0.4);
       view.yaw += dt * 0.05;
     }
@@ -1004,8 +1004,21 @@ function updateView(dt) {
 
 /* input: drag to orbit (over the top, underneath), wheel to fly right out and back in */
 let dragging = null;
-cv.addEventListener('pointerdown', e => { dragging = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+const ptrs = new Map(); let pinch = null, multi = false;       // two fingers: pinch to zoom the camera in and out (the page itself never zooms here)
+const pinchDist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+cv.addEventListener('pointerdown', e => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2) { multi = true; dragging = null; pinch = { d0: pinchDist(), dist0: view.dist }; }
+  else if (ptrs.size === 1) { multi = false; dragging = { x: e.clientX, y: e.clientY, moved: 0 }; }
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+});
 cv.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (p) { p.x = e.clientX; p.y = e.clientY; }
+  if (pinch && ptrs.size >= 2) {
+    touched(); if (view.mode !== 'orbit') setMode('orbit');
+    view.dist = Math.max(0.6, Math.min(30, pinch.dist0 * pinch.d0 / pinchDist())); restDist = view.dist;
+    return;
+  }
   if (!dragging) return;
   const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y;
   dragging.x = e.clientX; dragging.y = e.clientY; dragging.moved += Math.abs(dx) + Math.abs(dy);
@@ -1013,24 +1026,25 @@ cv.addEventListener('pointermove', e => {
   touched(); if (view.mode !== 'orbit') setMode('orbit');
   view.yaw -= dx * 0.006; view.pitch += dy * 0.006;
 });
-cv.addEventListener('pointerup', () => { dragging = null; });
-cv.addEventListener('pointercancel', () => { dragging = null; });
+const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; dragging = null; if (!ptrs.size) setTimeout(() => { multi = false; }, 400); };
+cv.addEventListener('pointerup', endPtr);
+cv.addEventListener('pointercancel', endPtr);
 addEventListener('wheel', e => {
   if (e.target === scrub) return;
   touched(); if (view.mode !== 'orbit') setMode('orbit');
-  view.dist = Math.max(0.6, Math.min(30, view.dist * Math.exp(e.deltaY * 0.0012)));
+  view.dist = Math.max(0.6, Math.min(30, view.dist * Math.exp(e.deltaY * 0.0012))); restDist = view.dist;
 }, { passive: true });
 let lastTap = 0;
 function doubleTap() {
   if (source === 'idle') {                          // no music: zoom in and stay in (and float about), or back out again
     const now = performance.now(); if (now - lastRestToggle < 450) return; lastRestToggle = now;
-    restIn = !restIn; lastInput = now - 3000; return;
+    restIn = !restIn; restDist = null; lastInput = now - 3000; return;
   }
   touched(); setMode(view.mode === 'ride' ? 'under' : 'ride'); lastInput = performance.now() - 3000;   // music playing: as ever
 }
 cv.addEventListener('dblclick', doubleTap);
 cv.addEventListener('pointerup', e => {
-  if (e.pointerType === 'mouse') return;
+  if (e.pointerType === 'mouse' || multi) { lastTap = 0; return; }       // a pinch isn't a tap
   const now = performance.now();
   if (now - lastTap < 320) doubleTap();
   lastTap = now;
