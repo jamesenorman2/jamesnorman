@@ -351,7 +351,7 @@ function layout() {
       floor.rooms.splice(floor.rooms.indexOf(sec), 1);
     }
   }
-  SM = Math.max(0.55, Math.min(2.1, Math.min(Dr, PW / top) / 100));
+  SM = Math.max(0.55, Math.min(2.1, Math.min(Dr, PW / Math.max(top, 6)) / 100));   // sized as if the top row had six rooms, so fewer rooms don't make everyone bigger
   const find = path => floor.rooms.find(r => r.path === path) || floor.rooms[0];
   floor.control = find('/night-shift/');
   // the back row's room names float 30 units above the wall: on a big screen (full screen) that is taller than the strip kept for them, so make the strip taller to fit
@@ -1477,7 +1477,10 @@ function famTick(dt, sm) {
     o.cm = false;
     if (f.n === 'TIGER BABY' && res.NORMAL && res.NORMAL.u != null) {   // Tiger Baby is Daddy's cat: she trots along a step behind Agent Normal wherever he goes, and sits by his feet when he stops
       const N = res.NORMAL, nd = N.dir || 1, tu = N.u - nd * 9 * sm, tv = N.v + 3 * sm, du = tu - o.u, dv = tv - o.v, d0 = Math.hypot(du, dv), sp = (d0 > 40 * sm ? 120 : 48) * sm * dt;
-      if (d0 > 160 * sm) { o.u = tu; o.v = tv; }                     // he went through the wormhole or a long way off: she is just there when he comes back
+      const rN = roomAt(N.u, N.v), rC = roomAt(o.u, o.v);
+      if (d0 > 160 * sm && !(o.q && o.q.length)) { o.q = routeTo(o.u, o.v, rN, { u: tu, v: tv }); }   // a long way off: she trots there through the doors
+      if (rN !== rC && !(o.q && o.q.length)) o.q = routeTo(o.u, o.v, rN, { u: tu, v: tv });            // he's in another room: through the doors, never the walls
+      if (o.q && o.q.length) { const g = o.q[0], gu = g.u - o.u, gv = g.v - o.v, gd = Math.hypot(gu, gv), m = Math.min(120 * sm * dt, gd); if (gd <= m + 0.01) { o.u = g.u; o.v = g.v; o.q.shift(); } else { o.u += gu / gd * m; o.v += gv / gd * m; } o.cm = true; o.dir = gu >= 0 ? 1 : -1; o.step += m * 0.35; if (rN === roomAt(o.u, o.v) && o.q.length > 1) o.q = [o.q[o.q.length - 1]]; }
       else if (d0 > 1.5 * sm) { const m = Math.min(sp, d0); o.u += du / d0 * m; o.v += dv / d0 * m; o.cm = true; o.dir = du >= 0 ? 1 : -1; o.step += m * 0.35; }
       o.moving = o.cm; o.cinit = false; o.fr = false; F.pos[f.n] = o; return;
     }
@@ -1847,7 +1850,8 @@ function deliverRoute(a, name, home, sm, dt, homeSpot) {
     if (!due || raving()) return false;
     const ctl = floor.rooms.find(q => q.path === '/night-shift/'); if (!ctl) return false;
     a.repSeen = rep.at; a.delivHour = hour;
-    const f = res.FRANKIE, tgt = f && roomAt(f.u, f.v) === ctl ? { u: f.u + 11 * sm, v: f.v + 2 * sm } : at(ctl, 0.5, 0.6);
+    const f = res.FRANKIE, cl = (u, v) => ({ u: Math.max(ctl.u + 6 * sm, Math.min(ctl.u + ctl.w - 6 * sm, u)), v: Math.max(ctl.v + 6 * sm, Math.min(ctl.v + ctl.d - 6 * sm, v)) });
+    const tgt = f && roomAt(f.u, f.v) === ctl ? cl(f.u + 11 * sm, f.v + 2 * sm) : at(ctl, 0.5, 0.6);
     a.deliv = { phase: 'go', text: rep.text, tgt }; a.q = routeTo(a.u, a.v, ctl, tgt); a.carry = true; a.whim = null; a.sched = null;
     bubbles.push({ who: name, text: pickOne(['Report’s in. Taking it to Frankie.', 'Today’s report, hot off the press.', 'Filing time.']), t0: t + 0.2, life: 2.6 });
     return true;
@@ -1879,7 +1883,10 @@ function memoryLine(name, other) {
   const mu = rec.find(m => m.k === 'music'); if (mu && Math.random() < 0.4) return `That tune ${ago(mu.at)}, though.`;
   return pickOne(['Coffee later?', 'Same time tomorrow?', 'Busy day?', 'Did you see the handover?', 'Have you seen Frankie’s cat?']);
 }
-const FRIEND_REPLIES = ['Ha! Classic.', 'Don’t remind me.', 'Tell me about it.', 'Always.', 'Go on then.', 'Fair.', 'You’re not wrong.'];
+const SMALL_TALK = ['Busy day, {N}?', 'Have you seen the handover yet, {N}?', 'Who keeps leaving the smoke machine on?', '{N}, is it me or is the bar getting busier?', 'What are you working on, {N}?',
+  'Did you hear the patrol came back clean?', 'Fancy a break in a bit, {N}?', 'The DJ’s on form today.', 'Has anyone fed the cats?', '{N}! Just the person.', 'I’ve nearly finished my report.', 'Is it lunchtime yet?'];
+const COMEBACKS = ['Exactly.', 'Right, back to it.', 'Anyway.', 'Later, then.', 'Same time tomorrow.', 'Don’t tell Frankie.', 'Ha.', 'Fair point.'];
+const FRIEND_REPLIES = ['Ha! Classic.', 'Not bad, you?', 'Don’t ask.', 'Getting there.', 'Ask me after the next report.', 'Don’t remind me.', 'Tell me about it.', 'Always.', 'Go on then.', 'Fair.', 'You’re not wrong.'];
 
 // ── what this browser remembers between visits ──
 const HKEY = 'jn-house';
@@ -1923,9 +1930,16 @@ function houseTick(dt, sm) {
   house.playing = pl;
   // two friends who are near each other have a word, about what really happened today
   if (t > house.nextChat) {
-    house.nextChat = t + 14 + Math.random() * 12;
-    const pairs = FRIENDS.filter(([x, y]) => vis(x) && vis(y) && idle(x) && idle(y) && Math.hypot(seenAt[x].x - seenAt[y].x, seenAt[x].y - seenAt[y].y) < 150);
-    if (pairs.length) { const [x, y] = pickOne(pairs).sort(() => Math.random() - 0.5); bubbles.push({ who: x, text: memoryLine(x, y), t0: t, life: 3.4 }); bubbles.push({ who: y, text: pickOne(FRIEND_REPLIES), t0: t + 2, life: 2.4 }); }
+    house.nextChat = t + 6 + Math.random() * 5;
+    const near = (x, y) => vis(x) && vis(y) && idle(x) && idle(y) && res[x] && res[y] && roomAt(res[x].u, res[x].v) && roomAt(res[x].u, res[x].v) === roomAt(res[y].u, res[y].v) && Math.hypot(seenAt[x].x - seenAt[y].x, seenAt[x].y - seenAt[y].y) < 160;
+    let pairs = FRIENDS.filter(([x, y]) => near(x, y));
+    if (!pairs.length || Math.random() < 0.4) { const ns = Object.keys(res).filter(n => vis(n) && idle(n) && !KIDS.includes(n)); for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) if (near(ns[i], ns[j])) pairs.push([ns[i], ns[j]]); }
+    if (pairs.length) {
+      const [x, y] = pickOne(pairs).sort(() => Math.random() - 0.5), friends = friendsOf(x).includes(y);
+      bubbles.push({ who: x, text: friends || Math.random() < 0.5 ? memoryLine(x, y) : pickOne(SMALL_TALK).replace('{N}', nice(y)), t0: t, life: 3.2 });
+      bubbles.push({ who: y, text: pickOne(FRIEND_REPLIES), t0: t + 2.1, life: 2.4 });
+      if (Math.random() < 0.6) bubbles.push({ who: x, text: pickOne(COMEBACKS), t0: t + 4.2, life: 2.2 });
+    }
   }
   // everyone keeps clear of Sanassi
   if (t > house.nextSanassi && vis('SANASSI')) {
