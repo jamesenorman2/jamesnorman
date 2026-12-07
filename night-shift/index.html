@@ -1257,14 +1257,79 @@ function moanTick() {
 }
 window.JN_rave = () => startRave(24, 'NEW TUNE! Everybody to the music room!');   // try it from the console
 const roomAt = (u, v) => floor.rooms.find(r => u >= r.u && u <= r.u + r.w && v >= r.v && v <= r.v + r.d);
-// a route through the doors and along the corridor, so nobody walks through walls
+/* ─── walking round the furniture ───
+   Each room gets a list of floor-standing obstacles (rectangles in floor coordinates, padded a little) and a coarse grid; A* finds a way across it and the
+   path is then smoothed. The start and end of a leg are always allowed, even when they sit in or on a piece of furniture. */
+window.JN_nav = () => ({ res, floor, roomAt, navObstacles, sm: () => SM, stations: r => ((KITS[r.path] || {}).stations || []).map(p => at(r, p[0], p[1])) });   // debug: lets a test count agents standing inside furniture
+const NAV_SKIP = new Set(['bunting', 'fairylights', 'neon', 'gantt', 'whiteboard', 'notice', 'threat', 'rota', 'sidewall', 'sign', 'welcome', 'recordwall', 'trippy', 'nowplaying', 'beacon', 'dartboard', 'discoball', 'bottles', 'quiz', 'spinwheel', 'cupboards', 'lamp', 'monitor', 'laptop']);
+const NAV_PAD = 4, NAV_CELL = 13;
+function navObstacles(r) {
+  const kit = KITS[r.path], items = kit && kit.items || [];
+  if (r._nav && r._nav.n === items.length && r._nav.w === r.w && r._nav.d === r.d && r._nav.sm === SM) return r._nav;
+  const pad = NAV_PAD * SM, rects = [];
+  items.forEach(it => {
+    const [fu, fv, fw, fd, , kind, z0] = it; if (z0 > 0 || NAV_SKIP.has(kind)) return;
+    const a = at(r, fu, r.upper ? fv + fd : fv), w = fw * r.w, d = fd * r.d;
+    rects.push({ u0: Math.max(r.u, a.u - pad), u1: Math.min(r.u + r.w, a.u + w + pad), v0: Math.max(r.v, a.v - pad), v1: Math.min(r.v + r.d, a.v + d + pad), kind });
+  });
+  const cs = NAV_CELL * SM, nx = Math.max(2, Math.ceil(r.w / cs)), ny = Math.max(2, Math.ceil(r.d / cs)), cw = r.w / nx, ch = r.d / ny, blk = new Uint8Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const cu = r.u + (i + 0.5) * cw, cv = r.v + (j + 0.5) * ch;
+    if (rects.some(q => cu > q.u0 - cw * 0.5 && cu < q.u1 + cw * 0.5 && cv > q.v0 - ch * 0.5 && cv < q.v1 + ch * 0.5)) blk[j * nx + i] = 1;
+  }
+  return r._nav = { n: items.length, w: r.w, d: r.d, sm: SM, rects, nx, ny, cw, ch, blk };
+}
+const navBlocked = (N, u, v) => N.rects.some(q => u > q.u0 && u < q.u1 && v > q.v0 && v < q.v1);
+function navClear(N, a, b, ex) {                                   // is the straight line a→b free of furniture (ignoring the bits near the two ends)?
+  const d = Math.hypot(b.u - a.u, b.v - a.v), n = Math.max(1, Math.ceil(d / 2.5));
+  for (let k = 1; k < n; k++) { const f = k / n, u = a.u + (b.u - a.u) * f, v = a.v + (b.v - a.v) * f; if (navBlocked(N, u, v) && Math.hypot(u - ex[0].u, v - ex[0].v) > ex[2] && Math.hypot(u - ex[1].u, v - ex[1].v) > ex[2]) return false; }
+  return true;
+}
+// waypoints from `from` to `to` inside one room, going round the furniture (the first point is not repeated; `to` is the last)
+function pathInRoom(room, from, to) {
+  const out = [{ u: to.u, v: to.v }];
+  try {
+    if (!room || !KITS[room.path]) return out;
+    const N = navObstacles(room); if (!N.rects.length) return out;
+    const ex = [from, to, 3 * NAV_CELL * SM];
+    if (navClear(N, from, to, ex)) return out;
+    const { nx, ny, cw, ch, blk } = N, ci = p => Math.max(0, Math.min(nx - 1, Math.floor((p.u - room.u) / cw))), cj = p => Math.max(0, Math.min(ny - 1, Math.floor((p.v - room.v) / ch)));
+    const si = ci(from), sj = cj(from), gi = ci(to), gj = cj(to), S = sj * nx + si, G = gj * nx + gi;
+    const cc = k => ({ u: room.u + ((k % nx) + 0.5) * cw, v: room.v + (Math.floor(k / nx) + 0.5) * ch });
+    const near = (k, p) => { const c = cc(k); return Math.hypot(c.u - p.u, c.v - p.v) <= ex[2]; };
+    const cost = k => !blk[k] ? 1 : (near(k, from) || near(k, to)) ? 1.5 : 60;           // furniture cells are never forbidden, only very dear: nobody gets stuck
+    const g = new Float32Array(nx * ny).fill(1e9), from_ = new Int32Array(nx * ny).fill(-1), closed = new Uint8Array(nx * ny), heap = [[0, S]];
+    g[S] = 0;
+    const hpush = e => { heap.push(e); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const hpop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { let l = 2 * i + 1, r = l + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    const gx = G % nx, gy = (G / nx) | 0;
+    while (heap.length) {
+      const [, k] = hpop(); if (closed[k]) continue; closed[k] = 1; if (k === G) break;
+      const x = k % nx, y = (k / nx) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue; const x2 = x + dx, y2 = y + dy; if (x2 < 0 || y2 < 0 || x2 >= nx || y2 >= ny) continue;
+        const k2 = y2 * nx + x2; if (closed[k2]) continue;
+        if (dx && dy && (cost(y * nx + x2) > 1.5 || cost(y2 * nx + x) > 1.5)) continue;       // no cutting corners round furniture
+        const ng = g[k] + cost(k2) * (dx && dy ? 1.414 : 1); if (ng < g[k2]) { g[k2] = ng; from_[k2] = k; hpush([ng + Math.hypot(x2 - gx, y2 - gy), k2]); }
+      }
+    }
+    if (!closed[G]) return out;
+    let cells = []; for (let k = G; k !== -1; k = from_[k]) cells.push(k); cells.reverse();
+    const pts = [{ u: from.u, v: from.v }].concat(cells.slice(1, -1).map(cc), [{ u: to.u, v: to.v }]);
+    const sm_ = []; let i = 0;
+    while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !navClear(N, pts[i], pts[j], ex)) j--; sm_.push({ u: pts[j].u, v: pts[j].v }); i = j; }
+    return sm_.length ? sm_ : out;
+  } catch (e) { return out; }
+}
+// a route through the doors and along the corridor, so nobody walks through walls (and round the furniture inside the rooms)
 function routeTo(u, v, room, spot) {
   const pts = [], r0 = roomAt(u, v);
   if (r0 !== room) {
-    if (r0) pts.push({ u: r0.door.u, v: r0.door.v }, { u: r0.door.u, v: floor.cv });
-    if (room) pts.push({ u: room.door.u, v: floor.cv }, { u: room.door.u, v: room.door.v });
-  }
-  if (spot) pts.push(spot);
+    if (r0) pts.push(...pathInRoom(r0, { u, v }, r0.door), { u: r0.door.u, v: floor.cv });
+    if (room) pts.push({ u: room.door.u, v: floor.cv });
+    if (room && spot) pts.push(...pathInRoom(room, room.door, spot));
+    else if (room) pts.push({ u: room.door.u, v: room.door.v });
+  } else if (spot) pts.push(...(room ? pathInRoom(room, { u, v }, spot) : [spot]));
   return pts;
 }
 // moves an agent to the rave and back; returns true while the rave (or the trip home) is in charge of them
@@ -1403,7 +1468,7 @@ function famPickAct(sm) {
   let k = pickOne(pool); if (k === F.act) k = pickOne(pool);
   F.act = k; F.actUntil = t + 6 + Math.random() * 3; famSay('WIFEO', pickOne(FAM_ACTS[k]), 0.2, 3.2);
   FOLLOW.forEach(f => { F.style[f.n] = F.shared || 'dance'; });
-  if (k === 'conga' && rm) { F.hadConga = true; F.congaing = true; F.q = [[0.15, 0.2], [0.85, 0.2], [0.85, 0.8], [0.15, 0.8], [0.5, 0.5]].map(p => at(rm, p[0], p[1])).concat([{ u: F.anchor.u, v: F.anchor.v }]); }
+  if (k === 'conga' && rm) { F.hadConga = true; F.congaing = true; { const wp = [[0.15, 0.2], [0.85, 0.2], [0.85, 0.8], [0.15, 0.8], [0.5, 0.5]].map(p => at(rm, p[0], p[1])).concat([{ u: F.anchor.u, v: F.anchor.v }]); let c = { u: F.u, v: F.v }; F.q = []; wp.forEach(p => { F.q.push(...pathInRoom(rm, c, p)); c = p; }); } }
   if (k === 'race') setTimeout(() => famSay(pickOne(KIDS), 'I win!', 0, 1.8), 4500);
 }
 function famNext(sm, force) {
@@ -1480,7 +1545,8 @@ function famTick(dt, sm) {
       const rN = roomAt(N.u, N.v), rC = roomAt(o.u, o.v);
       if (d0 > 160 * sm && !(o.q && o.q.length)) { o.q = routeTo(o.u, o.v, rN, { u: tu, v: tv }); }   // a long way off: she trots there through the doors
       if (rN !== rC && !(o.q && o.q.length)) o.q = routeTo(o.u, o.v, rN, { u: tu, v: tv });            // he's in another room: through the doors, never the walls
-      if (o.q && o.q.length) { const g = o.q[0], gu = g.u - o.u, gv = g.v - o.v, gd = Math.hypot(gu, gv), m = Math.min(120 * sm * dt, gd); if (gd <= m + 0.01) { o.u = g.u; o.v = g.v; o.q.shift(); } else { o.u += gu / gd * m; o.v += gv / gd * m; } o.cm = true; o.dir = gu >= 0 ? 1 : -1; o.step += m * 0.35; if (rN === roomAt(o.u, o.v) && o.q.length > 1) o.q = [o.q[o.q.length - 1]]; }
+      if (o.q && o.q.length) { const g = o.q[0], gu = g.u - o.u, gv = g.v - o.v, gd = Math.hypot(gu, gv), m = Math.min(120 * sm * dt, gd); if (gd <= m + 0.01) { o.u = g.u; o.v = g.v; o.q.shift(); } else { o.u += gu / gd * m; o.v += gv / gd * m; } o.cm = true; o.dir = gu >= 0 ? 1 : -1; o.step += m * 0.35; }
+      else if (d0 > 24 * sm && rN && rN === rC && floor.t > (o.rq || 0)) { o.rq = floor.t + 0.7; o.q = routeTo(o.u, o.v, rN, { u: tu, v: tv }); }
       else if (d0 > 1.5 * sm) { const m = Math.min(sp, d0); o.u += du / d0 * m; o.v += dv / d0 * m; o.cm = true; o.dir = du >= 0 ? 1 : -1; o.step += m * 0.35; }
       o.moving = o.cm; o.cinit = false; o.fr = false; F.pos[f.n] = o; return;
     }
@@ -2059,7 +2125,11 @@ function drawFloor(dt) {
       else if (raveRoute(a, w.name, () => at(r, st[a.st][0], st[a.st][1]), sm, dt)) { moving = a.moving; pose = a.moving ? 'walk' : 'rave'; }
       else {
         const tgt = at(r, st[a.st][0], st[a.st][1]), du = tgt.u - a.u, dvv = tgt.v - a.v, dist = Math.hypot(du, dvv), sp = 34 * sm * dt;
-        if (dist > 0.8) { const k = Math.min(1, sp / dist); a.u += du * k; a.v += dvv * k; a.step += Math.min(dist, sp) * 0.3; }
+        if (dist > 0.8) {
+          if (!a.sq || !a.sq.length || a.sqSt !== a.st || floor.t > (a.sqT || 0)) { a.sq = dist > 10 * sm ? pathInRoom(r, { u: a.u, v: a.v }, tgt) : [tgt]; a.sqSt = a.st; a.sqT = floor.t + 1.5; }   // on to the next station, round the furniture
+          const g = a.sq[0] || tgt, gu = g.u - a.u, gv = g.v - a.v, gd = Math.hypot(gu, gv), m = Math.min(sp, gd);
+          if (gd <= sp) { a.u = g.u; a.v = g.v; a.sq.shift(); } else { a.u += gu / gd * m; a.v += gv / gd * m; }
+          a.step += m * 0.3; }
         else if (a.dwell > 0) a.dwell -= dt;
         else if ((w.name === 'NORMAL' && r.path === '/music/') || (kit.stay && kit.stay.includes(w.name))) a.dwell = 6;          // the DJ never leaves the booth, nor the operators their desks
         else {
