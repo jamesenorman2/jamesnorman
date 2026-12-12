@@ -938,6 +938,34 @@
       return { L, T, names: [['BORING', x0]], say, done: t > 12.4 };
     } };
 
+
+  // BORING: the crossover. A risk assessment of the dancefloor, hard hat and clipboard, while two dancers carry on regardless.
+  // Each finding goes up on the beat; the verdict is stamped, and he joins in, badly.
+  ACTS.riskassess = { agent: 'BORING', init: k => ({ x0: spot(k.W, 0.36, 70, 200), dx: [spot(k.W, 0.36, 70, 200) + 70, spot(k.W, 0.36, 70, 200) + 104] }),
+    frame(t, k, s) {
+      const L = [], T = [], b = k.beat, x0 = s.x0, walkIn = 1.6; let say = null;
+      // the dancers, on the beat the whole time
+      let dd = '';
+      s.dx.forEach((x, i) => { const ph = (t / b) * PI + i * 1.3, up = abs(S(ph)); dd += man({ x, hop: up * 3, hl: [-6, -10 + S(ph) * 4], hr: [6, -12 - C(ph) * 4], edl: -1, edr: 1, fl: [-5 - up * 2, 0], fr: [5 + up * 2, 0], nod: S(ph) * 0.25 }).d; });
+      L.push({ d: dd, o: 0.85 });
+      // Boring walks in, stops, writes
+      const bx = t < walkIn ? lerp(-30, x0, ease(t / walkIn)) : x0, writing = t > walkIn && t < walkIn + 6 * b + 0.6;
+      const danceNow = t > walkIn + 6 * b + 1.5;
+      const ph = (t / b) * PI;
+      const bm = danceNow ? man({ x: bx, hop: abs(S(ph)) * 1.5, hl: [-7, -4 + S(ph) * 6], hr: [7, -4 - S(ph) * 6], edl: -1, edr: 1 }) :
+        t < walkIn ? man({ x: bx, ...walk(t * 12) }) : man({ x: bx, hl: [5, 5], hr: [6 + (writing ? S(t * 30) * 1.2 : 0), 7] });
+      L.push({ d: bm.d + hardHat(bm) + tie(bm) });
+      if (!danceNow) L.push({ d: `M${P(bx + 4, G - 31)}h8v10h-8z` + (writing ? `M${P(bx + 6, G - 28)}h4M${P(bx + 6, G - 25)}h3` : '') });   // the clipboard
+      // the findings, one a beat and a half
+      const lines = ['CROWD DENSITY: HIGH', 'LIKELIHOOD OF DANCING: CERTAIN', 'SEVERITY: MOVES', 'CONTROL: MORE BASS'];
+      lines.forEach((ln, i) => { const at = walkIn + 0.3 + i * 1.5 * b; if (t > at) T.push({ t: ln, x: bx + 24, y: 34 + i * 13, s: 8, a: 'start', o: min(1, (t - at) / 0.25) * (danceNow ? 0.45 : 1), c: i === 3 ? '#4ade80' : '#fff' }); });
+      // the stamp
+      const st = walkIn + 6 * b + 0.6;
+      if (t > st) { const k2 = min(1, (t - st) / 0.18); T.push({ t: 'RISK: ACCEPTABLE', x: bx + 24, y: 34 + 4 * 13 + 11, s: 11, a: 'start', c: '#f87171', w: 700, o: k2, tf: `rotate(-6 ${n1(bx + 60)} ${n1(34 + 4 * 13)})` }); }
+      if (danceNow) say = sayAt(bm, k.line('say'));
+      return { L, T, names: [['BORING', bx]], say, done: t > st + 3.4 };
+    } };
+
   // Where each act has made its point (in the act's own seconds): it ends a moment later, fading out, instead of walking
   // all the way off. Acts not listed end by themselves. Then anything still long plays a little faster (see play()).
   const CUT = {

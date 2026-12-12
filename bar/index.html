@@ -60,6 +60,11 @@
   .sheet .actions{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:2.4rem}
   .msg{font-size:.72rem;color:var(--ok);min-height:1.2em;margin-top:.8rem}
 
+  .paired{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem .8rem;border:1px solid var(--line);padding:.9rem 1.1rem;margin:0 0 1.4rem;font-size:.85rem}
+  .paired .pt{font-family:'Syne',sans-serif;font-weight:500}
+  .paired .pw{color:var(--mid)}
+  .paired .pd{color:#fff;font-family:'Syne',sans-serif;font-weight:500}
+  #wheel{transition:transform .05s linear}
   .wheelwrap{display:flex;flex-direction:column;align-items:center;gap:1.4rem}
   #wheel{width:min(94vw,640px);height:min(94vw,640px);display:block;touch-action:none;cursor:grab}
   #wheel:active{cursor:grabbing}
@@ -134,6 +139,7 @@
     <div class="row2" style="margin-top:.8rem"><button type="button" class="ghost" id="cabClear" hidden>Clear my bar</button></div>
   </details>
 
+  <div class="paired" id="paired" hidden aria-live="polite"></div>
   <div class="tools">
     <input class="search" id="q" type="search" placeholder="Search drinks or ingredients" aria-label="Search drinks or ingredients" autocomplete="off">
     <button type="button" id="spinBtn">Spin for a drink</button>
@@ -191,6 +197,28 @@
 
 <script src="/assets/config.js"></script>
 <script src="/assets/konami.js"></script>
+<script src="/assets/tracks.js?v=1"></script>
+<script>
+// The drink that goes with the track playing on the front page (when the Bar is open over the player)
+(() => {
+  const box = document.getElementById('paired');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let key = '';
+  setInterval(async () => {
+    let n = null; try { n = window.parent !== window && window.parent.JN_NOW ? window.parent.JN_NOW() : null; } catch (e) { n = null; }
+    const url = n && n.playing && n.sound ? JN_TRACKS.clean(n.sound.permalink_url) : '';
+    if (!url) { if (key) { key = ''; box.hidden = true; } return; }
+    if (url === key) return;
+    key = url;
+    const note = await JN_TRACKS.note(url), d = JN_TRACKS.pairing(url, note);
+    window.JN_BAR_BPM = note && note.bpm ? +note.bpm : 0;
+    if (key !== url) return;
+    box.innerHTML = `<span class="kicker">Now playing</span><span class="pt">${esc(n.sound.title || '')}</span><span class="pw">goes with a</span>` +
+      (d.id ? `<a href="#${esc(d.id)}" class="pd">${esc(d.title)} &rarr;</a>` : `<span class="pd">${esc(d.title)}</span>`);
+    box.hidden = false;
+  }, 1500);
+})();
+</script>
 <script type="module">
 import { heroRidges } from '/assets/hero.js';
 heroRidges(document.getElementById('ridge'), { seed: 7 });
@@ -472,6 +500,24 @@ function showWinner(idx) {
   const d = wheel.list[idx], p = $('pick'); p.innerHTML = ''; p.append(el('div', 'lead', 'You’re having'), el('div', 'name', d.title));
   $('spMake').hidden = false; $('spMake').onclick = () => { $('spin').hidden = true; openDrink(d.id, true); };
 }
+// With the music playing (the Bar open over the front page's player), the wheel moves to it: it kicks on the loud hits in the
+// track and settles onto its drink over exactly one beat (the track's BPM from James's notes, or a house tempo).
+const beatNow = () => { try { return window.parent !== window && window.parent.JN_BEAT ? window.parent.JN_BEAT() : null; } catch (e) { return null; } };
+const settleMs = () => { const b = beatNow(); if (!b || !b.playing) return 450; const p = window.JN_BAR_BPM ? 60 / window.JN_BAR_BPM : (b.period || 0.48); return Math.round(Math.max(0.3, Math.min(0.9, p)) * 1000); };
+(() => {
+  let lastHit = 0, kick = 0;
+  const pulse = () => {
+    const b = beatNow();
+    if (b && b.playing && !$('spin').hidden && !reduceMotion) {
+      const h = +b.hit || 0;
+      if (h > 0.5 && h > lastHit + 0.25) { kick = 1; if (wheel.spinning) wheel.vel *= 1.04; }
+      lastHit = h;
+    }
+    kick *= 0.86; cv.style.transform = kick > 0.02 ? `scale(${(1 + kick * 0.035).toFixed(4)})` : '';
+    requestAnimationFrame(pulse);
+  };
+  requestAnimationFrame(pulse);
+})();
 function spinIt(speed) {
   if (wheel.spinning) return;
   const token = wheel.token = (wheel.token || 0) + 1;
@@ -491,7 +537,7 @@ function spinIt(speed) {
         let want = -(idx + 0.5) * step; want += Math.round((wheel.rot - want) / TURN) * TURN; settleTo = want;
       }
     } else {
-      const k = Math.min(1, (now - settleT0) / 450), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.min(1, (now - settleT0) / settleMs()), e = 1 - Math.pow(1 - k, 3);
       wheel.rot = settleFrom + (settleTo - settleFrom) * e;
       if (k >= 1) { drawWheel(); showWinner(sliceAt()); return; }
     }

@@ -177,6 +177,8 @@
     { id: 'aragon', agent: 'WIFEO', name: 'Cat Knocks Things Off (Aragon)', does: 'Aragon strolls along the top of the waveform, stops at a mug, a record, a cocktail and a little stick man, looks straight at you each time, and knocks them off.', slots: [] },
     { id: 'drill', agent: 'BORING', name: 'Fire Drill', does: 'The alarm rings and everyone runs across the screen every which way while Boring counts them on his clipboard. One missing: a flush, and Harry calls from the loo.',
       slots: [{ key: 'say', when: 'Counting', lines: ['Forty-one. Where’s Harry?', 'One missing. It’s always Harry.'] }, { key: 'harry', when: 'Harry, from the loo', lines: ['In here! Two minutes!', 'Occupied!'] }] },
+    { id: 'riskassess', agent: 'BORING', name: 'Dancefloor Risk Assessment', does: 'Boring walks on in a hard hat with a clipboard and risk-assesses the dancefloor while two dancers carry on regardless. Crowd density: high. Likelihood of dancing: certain. Control measure: more bass. He stamps it RISK: ACCEPTABLE and joins in, badly.',
+      slots: [{ key: 'say', when: 'Dancing, once it is signed off', lines: ['Residual risk: groovy.', 'Reviewed and approved.', 'Proportionate response.', 'Within tolerance.'] }] },
     { id: 'corner', name: 'The little stick man in the corner', does: 'The small white stick man at the bottom left of the screen. Click him and one of the others above (or one of your own below) comes on at random. He doesn’t say anything himself.', slots: [] }
   ];
 

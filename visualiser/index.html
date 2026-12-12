@@ -1,6 +1,55 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><title>James Norman</title>
-<meta http-equiv="refresh" content="0; url=/">
-<link rel="canonical" href="/">
-<style>body{background:#000}</style></head>
-<body><script>location.replace('/' + location.search)</script></body></html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Party mode — James Normal</title>
+<meta name="description" content="Put James Normal’s music and visuals on a TV or projector: full screen, beat-reactive, the screen kept awake, track names on screen.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://www.jamesnorman.co.uk/visualiser/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Party mode — James Normal">
+<meta property="og:description" content="The music and visuals, full screen on a TV or projector.">
+<meta property="og:image" content="https://www.jamesnorman.co.uk/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=20261123">
+<style>
+  .go{font-size:.9rem;padding:1.1rem 1.8rem;margin-top:2rem}
+  .how{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:3rem}
+  .how p{font-size:.8rem;color:#c4c4c4;line-height:1.7;margin-top:.5rem}
+  .keys{font-size:.78rem;color:var(--mid);margin-top:2.5rem;line-height:2}
+  kbd{border:1px solid var(--line);padding:.05rem .4rem;font:inherit;color:#fff}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <nav class="nav" aria-label="Site">
+    <a class="home" href="/">James Normal</a>
+    <ul>
+      <li><a href="/">Home</a></li>
+      <li><a href="/music/">Music</a></li>
+      <li><a href="/night-shift/">Agents</a></li>
+      <li><a href="/bar/">Bar</a></li>
+      <li><a href="/about/">About</a></li>
+    </ul>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="kicker">Visualiser</div>
+  <h1>Party mode</h1>
+  <p class="lede">Put the music and the visuals on a TV or a projector for a party: full screen, moving to every beat, track after track. The screen stays awake while the music plays, and each track’s name comes up for a few seconds when it starts.</p>
+  <a class="btn go" href="/?tv=1" id="go">Start party mode</a>
+  <div class="how">
+    <div class="card"><div class="kicker">On a smart TV</div><p>Open this page in the TV’s web browser and press Start. Press OK on the remote once more if the music doesn’t start by itself.</p></div>
+    <div class="card"><div class="kicker">Cast from a laptop</div><p>In Chrome or Edge, open the menu and choose Cast, then pick your TV or Chromecast. Or plug the laptop into the TV with an HDMI lead.</p></div>
+    <div class="card"><div class="kicker">On a projector</div><p>Plug in, press Start, then press <kbd>F</kbd> for full screen. Turn the strobe on with the Strobe button only if nobody in the room minds flashing lights.</p></div>
+  </div>
+  <p class="keys">While it plays: <kbd>Space</kbd> play or pause · <kbd>N</kbd> next track · <kbd>P</kbd> previous · <kbd>F</kbd> full screen · <kbd>Esc</kbd> leave full screen</p>
+</main>
+<footer class="wrap site"><span>&copy; 2026 James Normal</span><span><a href="https://soundcloud.com/jamesnormal" target="_blank" rel="noopener">SoundCloud</a></span></footer>
+<script src="/assets/config.js"></script>
+<script src="/assets/konami.js"></script>
+</body>
+</html>

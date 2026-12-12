@@ -102,6 +102,13 @@
     <p class="small" style="margin-top:.8rem"><a id="scLink" target="_blank" rel="noopener">Open on SoundCloud &nearr;</a></p>
   </section>
 
+  <section aria-labelledby="tracks-h" id="behind" hidden>
+    <div class="kicker">Behind the tracks</div>
+    <h2 id="tracks-h" style="margin-top:.6rem">Where they came from</h2>
+    <p class="small">The stories behind some of the tracks, how they were made, and a drink to go with each.</p>
+    <ul id="behindList" style="list-style:none;padding:0;margin:.8rem 0 0;max-width:62ch"></ul>
+  </section>
+
   <section aria-labelledby="battle-h">
     <div class="kicker">Agent DJ battle</div>
     <h2 id="battle-h" style="margin-top:.4rem">Two agents. One track each. You decide.</h2>
@@ -145,6 +152,16 @@
 
 <script src="/assets/config.js"></script>
 <script src="/assets/konami.js"></script>
+<script src="/assets/tracks.js?v=1"></script>
+<script>
+JN_TRACKS.notes().then(({ tracks }) => {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const list = Object.entries(tracks).filter(([, n]) => n && n.story);
+  if (!list.length) return;
+  document.getElementById('behindList').innerHTML = list.map(([u, n]) => `<li style="border-top:1px solid var(--line);padding:.7rem 0;font-size:.85rem"><a href="${esc(JN_TRACKS.page(u))}" style="color:#fff;text-decoration:none">${esc(n.title || JN_TRACKS.nameFromUrl(u))} &rarr;</a><span class="small" style="margin-left:.7rem">${[n.bpm ? n.bpm + ' BPM' : '', n.key || '', 'goes with ' + JN_TRACKS.pairing(u, n).title].filter(Boolean).map(esc).join(' · ')}</span></li>`).join('');
+  document.getElementById('behind').hidden = false;
+});
+</script>
 <script>
 // the blog's music-production posts live on the music side of the site
 (async () => {

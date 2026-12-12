@@ -76,13 +76,8 @@
   ],
   "redirects": [
     {
-      "source": "/visualiser",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/visualiser/",
-      "destination": "/",
+      "source": "/party",
+      "destination": "/visualiser/",
       "permanent": false
     },
     {

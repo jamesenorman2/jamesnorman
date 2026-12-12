@@ -320,7 +320,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 <div class="drop">Release to play</div>
 <input type="file" id="file" accept="audio/*">
 
-<script src="/assets/stickmen.js?v=23"></script>
+<script src="/assets/stickmen.js?v=24"></script>
 <script>
 (() => {
 'use strict';
@@ -3289,11 +3289,30 @@ window.JN_paint = () => { chairBusy = false; lastPaint = -1e9; uvPaint(); };   /
 window.JN_chair = () => { chairBusy = false; chairDance(true); };   // try it from the console
 window.JN_peek = k => { lastPeek = -1e9; peek(k || 'idle'); };      // try it from the console
 requestAnimationFrame(frame);
-startSoundCloud();
+// Speed: the SoundCloud player is the heaviest thing on the page, so it loads once the first picture is up: straight away when
+// arriving from another page's play button (or a refresh while playing), otherwise at the first sign of a visitor (a move, a touch,
+// a key) or as soon as the browser is idle, whichever comes first.
+(() => {
+  const EV = ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'wheel'];
+  let go = false;
+  const start = () => { if (go) return; go = true; EV.forEach(e => removeEventListener(e, start, true)); startSoundCloud(); };
+  const q = new URLSearchParams(location.search);
+  let carry = false; try { carry = sessionStorage.getItem('jn-playing') === '1'; } catch (e) { /* private mode */ }
+  if (q.has('play') || q.has('then') || q.has('tv') || carry) { start(); return; }
+  EV.forEach(e => addEventListener(e, start, { capture: true, passive: true }));
+  (window.requestIdleCallback || (f => setTimeout(f, 800)))(start, { timeout: 2000 });
+})();
 })();
 </script>
-<script src="/assets/acts.js?v=13"></script>
 <script src="/assets/config.js"></script>
 <script src="/assets/konami.js"></script>
+<script src="/assets/tracks.js?v=1" defer></script>
+<script src="/assets/nowmeta.js?v=1" defer></script>
+<script src="/assets/tvmode.js?v=1" defer></script>
+<script src="/assets/vip.js?v=1" defer></script>
+<script>
+// the stage acts (88 KB) only matter once play has been pressed, so they load after everything else
+addEventListener('load', () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { const s = document.createElement('script'); s.src = '/assets/acts.js?v=14'; document.body.appendChild(s); }, { timeout: 3000 }));
+</script>
 </body>
 </html>

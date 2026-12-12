@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Behind the track — James Normal</title>
+<meta name="description" content="The story behind a James Normal track: where it came from, how it was made, its BPM and key, and a drink to go with it.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="music.song">
+<meta property="og:title" content="Behind the track — James Normal">
+<meta property="og:image" content="https://www.jamesnorman.co.uk/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=20261123">
+<style>
+  .facts{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.4rem 0 2rem}
+  .facts span,.facts a{border:1px solid var(--line);padding:.4rem .7rem;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:#cfcfcf;text-decoration:none}
+  .facts a:hover{border-color:#fff;color:#fff}
+  .facts b{font-weight:400;color:#fff;margin-left:.4rem}
+  .story{max-width:64ch}
+  .story p{font-size:.92rem;line-height:1.85;color:#d6d6d6;margin:0 0 1.1rem}
+  .player iframe{width:100%;height:166px;border:0;display:block;filter:grayscale(1) invert(.92) contrast(1.1)}
+  .more{list-style:none;padding:0;margin:.8rem 0 0;max-width:62ch}
+  .more li{border-top:1px solid var(--line);padding:.6rem 0;font-size:.84rem}
+  .more a{color:#fff;text-decoration:none}.more a:hover{text-decoration:underline}
+  .more .m{color:var(--dim);font-size:.7rem;letter-spacing:.15em;margin-left:.6rem}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <nav class="nav" aria-label="Site">
+    <a class="home" href="/">James Normal</a>
+    <ul>
+      <li><a href="/">Home</a></li>
+      <li><a href="/music/" aria-current="page">Music</a></li>
+      <li><a href="/night-shift/">Agents</a></li>
+      <li><a href="/bar/">Bar</a></li><li><a href="/security/">Tools</a></li><li><a href="/blog/">Blog</a></li>
+      <li><a href="/about/">About</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="kicker"><a href="/music/#tracks-h" style="color:inherit;text-decoration:none">Music · Behind the tracks</a></div>
+  <h1 id="title">…</h1>
+  <div class="facts" id="facts"></div>
+  <section class="player" aria-label="Listen">
+    <p><button type="button" id="playBtn">Play it</button></p>
+    <div id="playerBox"></div>
+  </section>
+  <section class="story" id="storyBox" hidden aria-labelledby="st-h"><h2 id="st-h">The story</h2><div id="story"></div></section>
+  <section class="story" id="madeBox" hidden aria-labelledby="md-h"><h2 id="md-h">How it was made</h2><div id="made"></div></section>
+  <section id="moreBox" hidden aria-labelledby="mo-h"><h2 id="mo-h">More behind the tracks</h2><ul class="more" id="more"></ul></section>
+</main>
+
+<footer class="wrap site">
+  <span>&copy; 2026 James Normal</span>
+  <span><a href="https://soundcloud.com/jamesnormal" target="_blank" rel="noopener">SoundCloud</a></span>
+</footer>
+<script src="/assets/config.js"></script>
+<script src="/assets/konami.js"></script>
+<script src="/assets/tracks.js?v=1"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const paras = t => String(t || '').split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+  const slug = (new URLSearchParams(location.search).get('t') || '').toLowerCase();
+  const { tracks } = await JN_TRACKS.notes();
+  const urls = Object.keys(tracks);
+  const url = urls.find(u => u.split('/').pop().toLowerCase() === slug) || (slug && /^[a-z0-9_-]+$/.test(slug) ? 'https://soundcloud.com/jamesnormal/' + slug : '');
+  if (!url) { $('title').textContent = 'Behind the tracks'; $('playBtn').hidden = true; }
+  const n = tracks[url] || {}, title = n.title || JN_TRACKS.nameFromUrl(url);
+  if (url) {
+    $('title').textContent = title;
+    document.title = title + ' — behind the track — James Normal';
+    const drink = JN_TRACKS.pairing(url, n);
+    $('facts').innerHTML = (n.bpm ? `<span>BPM<b>${esc(n.bpm)}</b></span>` : '') + (n.key ? `<span>Key<b>${esc(n.key)}</b></span>` : '') +
+      (drink.id ? `<a href="/bar/#${esc(drink.id)}" title="Make it in the Bar">Goes with<b>${esc(drink.title)}</b></a>` : `<span>Goes with<b>${esc(drink.title)}</b></span>`) +
+      `<a href="${esc(url)}" target="_blank" rel="noopener">SoundCloud<b>&nearr;</b></a>`;
+    if (n.story) { $('story').innerHTML = paras(n.story); $('storyBox').hidden = false; }
+    if (n.made) { $('made').innerHTML = paras(n.made); $('madeBox').hidden = false; }
+    if (!n.story && !n.made) { $('story').innerHTML = '<p class="small">No story for this one yet.</p>'; $('storyBox').hidden = false; }
+  }
+  const embed = auto => { $('playerBox').innerHTML = `<iframe title="SoundCloud player" allow="autoplay" src="https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%23000000&auto_play=${auto}&hide_related=true&show_comments=false&show_reposts=false&visual=false"></iframe>`; };
+  $('playBtn').addEventListener('click', () => {
+    let ok = false; try { ok = window.parent !== window && !!window.parent.JN_PLAY && window.parent.JN_PLAY(url, title, null); } catch (e) { ok = false; }
+    if (ok) { $('playBtn').textContent = 'Playing in the site player'; return; }
+    embed(true); $('playBtn').hidden = true;
+  });
+  const others = urls.filter(u => u !== url && tracks[u] && tracks[u].story);
+  if (others.length) {
+    $('more').innerHTML = others.map(u => { const m = tracks[u]; return `<li><a href="${esc(JN_TRACKS.page(u))}">${esc(m.title || JN_TRACKS.nameFromUrl(u))}</a><span class="m">${[m.bpm ? m.bpm + ' BPM' : '', m.key || ''].filter(Boolean).map(esc).join(' · ')}</span></li>`; }).join('');
+    $('moreBox').hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

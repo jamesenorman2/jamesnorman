@@ -128,6 +128,35 @@
     </form>
     <div id="preview"></div>
 
+    <div class="card" style="margin-top:1rem">
+      <div class="k">Track notes <span id="tnCount" class="badge"></span></div>
+      <div class="v">The story behind a track, its BPM and key, how it was made, and a drink to go with it. A track with a story gets its own page (Music, Behind the tracks), and the BPM, key and drink show in the front page’s now-playing panel. Leave the drink empty and the site picks one from the track’s name. Press <b>Save track notes</b> when done.</div>
+      <label for="tnTrack" style="margin-top:.9rem">Track</label>
+      <select id="tnTrack"><option value="">Loading your tracks…</option></select>
+      <div class="row" style="gap:.6rem;flex-wrap:wrap;margin-top:.6rem">
+        <label style="flex:0 0 7rem">BPM <input id="tnBpm" type="number" min="40" max="220" step="1"></label>
+        <label style="flex:0 0 10rem">Key <input id="tnKey" maxlength="20" placeholder="e.g. A minor, 8A"></label>
+        <label style="flex:1 1 14rem">Goes with (drink) <input id="tnDrink" maxlength="60" list="tnDrinks" placeholder="picked for you if empty"></label>
+      </div>
+      <datalist id="tnDrinks"></datalist>
+      <label for="tnStory" style="margin-top:.6rem">Behind the track (the story: where it came from, what it is about)</label>
+      <textarea id="tnStory" rows="6" maxlength="6000" style="width:100%"></textarea>
+      <label for="tnMade" style="margin-top:.6rem">How it was made (kit, a sound you are proud of, a trick)</label>
+      <textarea id="tnMade" rows="4" maxlength="4000" style="width:100%"></textarea>
+      <label for="tnVip" style="margin-top:.9rem">VIP room track (played when someone types the Konami code on the front page: ↑ ↑ ↓ ↓ ← → ← → B A)</label>
+      <select id="tnVip"><option value="">None: the VIP room plays whatever is on</option></select>
+      <div class="row"><button type="button" id="tnSave">Save track notes</button><a class="ghost" id="tnView" target="_blank" rel="noopener" hidden style="font-size:.75rem">Open its page &nearr;</a></div>
+      <div class="msg" id="tnMsg" role="status"></div>
+    </div>
+
+    <div class="card" style="margin-top:1rem">
+      <div class="k">Messages <span id="msgCount" class="badge"></span></div>
+      <div class="v">Messages left on the Contact page. Only you can read them. Tick one off when you have replied.</div>
+      <div class="row"><button type="button" class="ghost" id="msgRefresh">Refresh</button></div>
+      <div class="msg" id="msgMsg" role="status"></div>
+      <div id="msgList"></div>
+    </div>
+
     <div class="card" style="margin-top:2.5rem">
       <div class="k">Site patrol</div>
       <div class="v">A new shift starts at most once an hour while people visit the site, plus a daily 05:00 UTC backup. Reads your tracks straight from SoundCloud. Run one now to test.</div>
@@ -270,7 +299,8 @@
 </main>
 
 <script src="https://w.soundcloud.com/player/api.js"></script>
-<script src="/assets/stickmen.js?v=23"></script>
+<script src="/assets/stickmen.js?v=24"></script>
+<script src="/assets/tracks.js?v=1"></script>
 <script>
 (() => {
 'use strict';
@@ -340,7 +370,7 @@ function enter(pw) {
   loadIdeas();
   loadCrewBits(); loadUsage();
   loadStick();
-  loadBackups();
+  loadBackups(); loadNotes(); loadMessages();
   $('url').focus();
 }
 // Signing in with an email link or Google: the page comes back with a token in the address; the site checks it and, for your address only, lets you in
@@ -649,9 +679,80 @@ $('agSave').addEventListener('click', async () => {
   } catch (err) { say(msg, 'Couldn’t save the agents.', 'err'); }
 });
 
+// ─── Track notes ───
+let tnData = { tracks: {}, vip: '' }, tnList = [];
+const tnClean = u => String(u || '').split('?')[0].replace(/\/$/, '');
+async function loadNotes() {
+  try {
+    const [rows, list] = await Promise.all([
+      fetch(`${API}/jn_site_settings?key=eq.track_notes&select=value`, { headers: { apikey: KEY }, cache: 'no-store' }).then(r => r.ok ? r.json() : []),
+      fetch('/api/tracks', { cache: 'no-store' }).then(r => r.ok ? r.json() : { tracks: [] }).catch(() => ({ tracks: [] }))
+    ]);
+    const v = (rows[0] && rows[0].value) || {};
+    tnData = { tracks: v.tracks || {}, vip: v.vip || '' };
+    const seen = new Set(); tnList = [];
+    for (const t of (list.tracks || [])) { const u = tnClean(t.url); if (!seen.has(u)) { seen.add(u); tnList.push({ url: u, title: t.title || u.split('/').pop() }); } }
+    for (const u of Object.keys(tnData.tracks)) if (!seen.has(u)) { seen.add(u); tnList.push({ url: u, title: tnData.tracks[u].title || u.split('/').pop() }); }
+    tnFill();
+    if (window.JN_TRACKS) $('tnDrinks').innerHTML = JN_TRACKS.DRINKS.map(d => `<option value="${escH(d[1])}">`).join('');
+  } catch (e) { say($('tnMsg'), 'Couldn’t load the track notes.', 'err'); }
+}
+function tnFill() {
+  const has = u => { const n = tnData.tracks[u]; return n && (n.story || n.bpm || n.key || n.made || n.drink); };
+  const keep = $('tnTrack').value;
+  $('tnTrack').innerHTML = '<option value="">Choose a track…</option>' + tnList.map(t => `<option value="${escH(t.url)}">${has(t.url) ? '✓ ' : ''}${escH(t.title)}</option>`).join('');
+  $('tnTrack').value = keep;
+  $('tnVip').innerHTML = '<option value="">None: the VIP room plays whatever is on</option>' + tnList.map(t => `<option value="${escH(t.url)}">${escH(t.title)}</option>`).join('');
+  $('tnVip').value = tnData.vip || '';
+  $('tnCount').textContent = Object.keys(tnData.tracks).filter(has).length + ' with notes';
+  tnShow();
+}
+function tnShow() {
+  const u = $('tnTrack').value, n = tnData.tracks[u] || {};
+  $('tnBpm').value = n.bpm || ''; $('tnKey').value = n.key || ''; $('tnDrink').value = n.drink ? ((window.JN_TRACKS && JN_TRACKS.DRINKS.find(d => d[0] === n.drink) || [0, n.drink])[1]) : '';
+  $('tnStory').value = n.story || ''; $('tnMade').value = n.made || '';
+  const v = $('tnView'); v.hidden = !(u && n.story); if (u && window.JN_TRACKS) v.href = JN_TRACKS.page(u);
+}
+$('tnTrack').addEventListener('change', tnShow);
+function tnTake() {
+  const u = $('tnTrack').value; if (!u) return;
+  const dn = $('tnDrink').value.trim(), d = window.JN_TRACKS && JN_TRACKS.DRINKS.find(x => x[1].toLowerCase() === dn.toLowerCase());
+  const bpm = Math.round(+$('tnBpm').value) || 0;
+  const n = { title: (tnList.find(t => t.url === u) || {}).title || '', bpm: bpm >= 40 && bpm <= 220 ? bpm : null, key: $('tnKey').value.trim().slice(0, 20), drink: d ? d[0] : dn.slice(0, 60), story: $('tnStory').value.trim().slice(0, 6000), made: $('tnMade').value.trim().slice(0, 4000) };
+  if (!n.bpm && !n.key && !n.drink && !n.story && !n.made) delete tnData.tracks[u]; else tnData.tracks[u] = n;
+}
+$('tnSave').addEventListener('click', async () => {
+  const msg = $('tnMsg'); tnTake(); tnData.vip = $('tnVip').value;
+  say(msg, 'Saving…');
+  try {
+    const res = await rpc('jn_set_track_notes', { p_password: password, p_value: tnData });
+    if (!res.ok) { say(msg, res.error || 'Couldn’t save', 'err'); return; }
+    say(msg, 'Saved. The site shows it on the next page load.', 'ok'); tnFill();
+  } catch (e) { say(msg, 'Couldn’t reach the server.', 'err'); }
+});
+
+// ─── Messages from the Contact page ───
+async function loadMessages(mark) {
+  const msg = $('msgMsg');
+  try {
+    const res = await rpc('jn_messages', { p_password: password, p_mark: mark || null });
+    if (!res.ok) { say(msg, res.error || 'Couldn’t load the messages', 'err'); return; }
+    const list = res.messages || [], open = list.filter(m => !m.done).length;
+    $('msgCount').textContent = open ? open + ' new' : '';
+    $('msgList').innerHTML = list.length ? list.map(m => `<div style="border-top:1px solid #222;padding:.8rem 0;${m.done ? 'opacity:.45' : ''}">
+      <div class="small">${escH(new Date(m.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}${m.topic ? ' · ' + escH(m.topic) : ''}</div>
+      <div style="margin:.3rem 0"><b style="font-weight:500">${escH(m.name)}</b> · ${/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.reply_to) ? `<a href="mailto:${escH(m.reply_to)}?subject=${encodeURIComponent('Re: ' + (m.topic || 'your message'))}">${escH(m.reply_to)}</a>` : escH(m.reply_to)}</div>
+      <div style="white-space:pre-wrap;font-size:.85rem">${escH(m.body)}</div>
+      <div class="row"><button type="button" class="ghost mini" data-mid="${m.id}">${m.done ? 'Mark as new' : 'Replied: tick off'}</button></div></div>`).join('') : '<p class="small">No messages yet.</p>';
+    say(msg, '');
+  } catch (e) { say(msg, 'Couldn’t reach the server.', 'err'); }
+}
+$('msgRefresh').addEventListener('click', () => loadMessages());
+$('msgList').addEventListener('click', e => { const b = e.target.closest('[data-mid]'); if (b) loadMessages(+b.dataset.mid); });
+
 // The sections of this page each sit under their own button.
 (() => {
-  const SECTIONS = [['Music', ['Now playing', 'Track catalogue']], ['Blog and ideas', ['Research desk', 'Ideas to review', 'Quizzy Rascal']], ['Crew', ['Night shift', 'Day crew', 'Engineer', 'Agent processes']], ['Stick men', ['Stick men']], ['Agents in the house', ['Furniture']], ['Back up', ['Back up']], ['Settings', ['3D front visual', 'AI usage']]];
+  const SECTIONS = [['Music', ['Now playing', 'Track catalogue', 'Track notes']], ['Blog and ideas', ['Research desk', 'Ideas to review', 'Quizzy Rascal']], ['Crew', ['Night shift', 'Day crew', 'Engineer', 'Agent processes']], ['Stick men', ['Stick men']], ['Agents in the house', ['Furniture']], ['Back up', ['Back up']], ['Settings', ['3D front visual', 'AI usage']], ['Messages', ['Messages']]];
   const bar = $('adminTabs'); let cur = 0;
   const cards = [...document.querySelectorAll('#panel > *')].filter(c => c !== bar && !c.classList.contains('back'));
   cards.forEach(c => {                                                   // each card goes with its section; anything between cards goes with the card before it
