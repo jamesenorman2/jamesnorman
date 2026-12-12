@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact — James Norman</title>
+<meta name="description" content="Get in touch with James Norman, Chartered Security Consultant: Martyn’s Law, security design and masterplanning, expert opinion, speaking, or DJ bookings.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://www.jamesnorman.co.uk/contact/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="James Norman">
+<meta property="og:title" content="Contact — James Norman">
+<meta property="og:description" content="Get in touch: Martyn’s Law, security design and masterplanning, expert opinion, speaking, or DJ bookings.">
+<meta property="og:url" content="https://www.jamesnorman.co.uk/contact/">
+<meta property="og:image" content="https://www.jamesnorman.co.uk/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=20261123">
+<style>
+  form{max-width:36rem;display:grid;gap:1.2rem;margin-top:2rem}
+  textarea{background:transparent;border:1px solid var(--line);color:var(--fg);font:inherit;font-size:.9rem;padding:.7rem .8rem;border-radius:0;width:100%;min-height:10rem;resize:vertical}
+  textarea:focus{border-color:var(--fg);outline:none}
+  .topics{display:flex;flex-wrap:wrap;gap:.5rem}
+  .topics label{margin:0;cursor:pointer}
+  .topics input{position:absolute;opacity:0;width:1px;height:1px}
+  .topics span{display:inline-block;border:1px solid var(--line);padding:.45rem .7rem;font-size:.7rem;letter-spacing:.18em;color:var(--mid);transition:border-color .2s,color .2s}
+  .topics input:checked + span{border-color:#fff;color:#fff}
+  .topics input:focus-visible + span{outline:1px solid #fff;outline-offset:2px}
+  .hp{position:absolute;left:-9999px}
+  .msg{font-size:.85rem;min-height:1.4em}.msg.ok{color:var(--ok)}.msg.err{color:var(--err)}
+  .other{margin-top:3rem;max-width:36rem;font-size:.84rem;color:#cfcfcf;line-height:1.8}
+  .other a{color:#fff}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <nav class="nav" aria-label="Site">
+    <a class="home" href="/">James Norman</a>
+    <ul>
+      <li><a href="/">Home</a></li>
+      <li><a href="/music/">Music</a></li>
+      <li><a href="/night-shift/">Agents</a></li>
+      <li><a href="/bar/">Bar</a></li><li><a href="/security/">Tools</a></li><li><a href="/blog/">Blog</a></li>
+      <li><a href="/about/">About</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="kicker">Contact</div>
+  <h1>Talk to me</h1>
+  <p class="lede">Whether it’s a venue getting ready for Martyn’s Law, a project that needs security designed in from the start, or a party that needs a DJ, leave a message and I’ll get back to you.</p>
+
+  <form id="f" novalidate>
+    <fieldset style="border:0">
+      <legend class="kicker" style="margin-bottom:.6rem">What is it about?</legend>
+      <div class="topics" id="topics"></div>
+    </fieldset>
+    <div><label for="name">Your name</label><input id="name" name="name" maxlength="100" autocomplete="name" required></div>
+    <div><label for="reply">Email or phone, so I can reply</label><input id="reply" name="reply" maxlength="200" autocomplete="email" required></div>
+    <div><label for="body">Message</label><textarea id="body" name="body" maxlength="4000" required></textarea></div>
+    <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" tabindex="-1" autocomplete="off"></div>
+    <div><button type="submit" id="send">Send</button></div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </form>
+
+  <div class="other">
+    <p>Your message is stored privately for me to read and is not shared. Prefer something else? <a href="https://www.linkedin.com/in/james-norman-beng-ceng-miet-rses-4b065b1/" target="_blank" rel="noopener">LinkedIn &nearr;</a> · <a href="mailto:james@jamesnorman.co.uk">james@jamesnorman.co.uk</a> · DJ bookings: <a href="mailto:dj@jamesnorman.co.uk">dj@jamesnorman.co.uk</a></p>
+    <p class="small" style="opacity:.7">Views on this site are my own, not my employer’s. For an emergency, call 999. To report suspicious activity, call the Anti-Terrorism Hotline on 0800 789 321.</p>
+  </div>
+</main>
+
+<footer class="wrap site">
+  <span>BEng (Hons) · CEng · MIET · RSES Principal Member · SABRE Accredited Assessor</span>
+  <span>&copy; 2026 James Norman</span>
+</footer>
+<script src="/assets/config.js"></script>
+<script src="/assets/konami.js"></script>
+<script src="/assets/serious.js"></script>
+<script>
+(() => {
+  const TOPICS = ['Martyn’s Law', 'Security design and masterplanning', 'Expert opinion', 'Speaking', 'DJ booking', 'Something else'];
+  const want = new URLSearchParams(location.search).get('topic') || '';
+  const pre = TOPICS.find(t => t.toLowerCase().replace(/’/g, "'") === want.toLowerCase().replace(/’/g, "'")) || '';
+  document.getElementById('topics').innerHTML = TOPICS.map((t, i) => `<label><input type="radio" name="topic" value="${t}"${t === pre ? ' checked' : ''}><span>${t}</span></label>`).join('');
+  const f = document.getElementById('f'), msg = document.getElementById('msg'), btn = document.getElementById('send');
+  const say = (t, cls) => { msg.textContent = t; msg.className = 'msg ' + (cls || ''); };
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (document.getElementById('website').value) { say('Thanks, sent.', 'ok'); return; }    // a bot filled the hidden box
+    const name = f.name.value.trim(), reply = f.reply.value.trim(), body = f.body.value.trim(), topic = (f.querySelector('input[name=topic]:checked') || {}).value || '';
+    if (!name) return say('Please give your name.', 'err'), f.name.focus();
+    if (reply.length < 3) return say('Please give an email address or phone number so I can reply.', 'err'), f.reply.focus();
+    if (body.length < 5) return say('Please write a short message.', 'err'), f.body.focus();
+    btn.disabled = true; say('Sending…');
+    try {
+      const r = await JN.rpc('jn_contact', { p_name: name, p_reply_to: reply, p_topic: topic, p_body: body });
+      if (r && r.ok) { f.reset(); say('Thanks, ' + name.split(' ')[0] + '. Your message is with me and I’ll reply soon.', 'ok'); JN.event('contact-sent'); }
+      else say((r && r.error) || 'That didn’t send. Please try again, or use LinkedIn.', 'err');
+    } catch (err) { say('That didn’t send. Please try again, or use LinkedIn.', 'err'); }
+    btn.disabled = false;
+  });
+})();
+</script>
+</body>
+</html>

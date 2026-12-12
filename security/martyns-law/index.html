@@ -82,6 +82,21 @@
     a{color:#000}
   }
   .sources a{color:var(--mid)}
+  .pname{max-width:30rem;margin:1.4rem 0 .4rem}
+  .ponly{display:none}
+  @media print{
+    @page{margin:14mm}
+    .pname,.threat{display:none!important}
+    .ponly{display:block}
+    .phead{border-bottom:2px solid #000;padding-bottom:.6rem;margin-bottom:1rem}
+    .phead .t{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:600;color:#000}
+    .phead .m{font-size:.78rem;color:#333;margin-top:.2rem}
+    .pfoot{border-top:1px solid #000;margin-top:1.4rem;padding-top:.5rem;font-size:.7rem;color:#333}
+    .plan li,.ev li{break-inside:avoid}
+    .report h2{break-after:avoid}
+    .sev.no,.sev.partly,.sev.unanswered{color:#000}
+    .note{display:none}
+  }
 </style>
 </head>
 <body>
@@ -145,6 +160,7 @@
       <label><input type="radio" name="atier" value="standard" checked><span>Standard tier</span></label>
       <label><input type="radio" name="atier" value="enhanced"><span>Enhanced tier</span></label>
     </div>
+    <div class="pname"><label for="pname">Premises or event name, for the printed summary (optional)</label><input id="pname" maxlength="120" placeholder="e.g. The Corn Exchange, Brighton"></div>
     <div id="qs"></div>
     <div class="report" id="report" aria-live="polite"></div>
   </section>
@@ -201,15 +217,17 @@
   </section>
 
   <p class="sources" style="margin-top:2rem">Based on the <a href="https://www.legislation.gov.uk/ukpga/2025/10/schedule/1" target="_blank" rel="noopener">Act, Schedule 1</a> and the <a href="https://www.gov.uk/government/publications/the-terrorism-protection-of-premises-act-2025" target="_blank" rel="noopener">Home Office statutory guidance</a>. A quick guide, not legal advice. Schedule 2 of the Act lists some exclusions this check doesn’t cover.</p>
+  <p class="sources reviewed" style="margin-top:.6rem"><b style="font-weight:400;color:#fff">Last reviewed 12 December 2026.</b> Checked against the Act and GOV.UK: the main duties have no commencement date yet and are not expected before spring 2027. Terms explained in the <a href="/glossary/">glossary</a>.</p>
 </main>
 
 <footer class="wrap site">
-  <span>&copy; 2026 James Norman</span>
+  <span><a href="/contact/?topic=Martyn%E2%80%99s%20Law">Contact</a> · &copy; 2026 James Norman</span>
   <span><a href="/security/">More security tools</a></span>
 </footer>
 
 <script src="/assets/config.js"></script>
 <script src="/assets/konami.js"></script>
+<script src="/assets/serious.js"></script>
 <script>
 /* ─── Step 2: readiness assessment, built from the handbook's Martyn's Law checklist ── */
 (() => {
@@ -328,22 +346,29 @@ function report() {
     ${[0.25, 0.5, 0.75, 1].map(f => `<polygon points="${ring(f)}" fill="none" stroke="#333"/>`).join('')}
     ${scores.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, R)[0]}" y2="${pt(i, R)[1]}" stroke="#333"/>`).join('')}
     <polygon points="${shape}" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="1.5"/>${labels}</svg>`;
+  const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   out.innerHTML = `
+    <div class="ponly phead"><div class="t">Martyn’s Law readiness summary${state._name ? ': ' + esc(state._name) : ''}</div>
+      <div class="m">${t === 'enhanced' ? 'Enhanced' : 'Standard'} tier · ${overall}% (${word}) · ${answered} of ${total} questions answered · ${today}</div></div>
     <div class="rep-head">
       <div><div class="kicker">${t === 'enhanced' ? 'Enhanced' : 'Standard'} tier readiness</div>
         <div class="big">${overall}%</div><div class="word">${word}</div>
         <p class="small">${answered} of ${total} questions answered.</p>
-        <p style="margin-top:1rem"><button type="button" class="ghost" id="printBtn">Print or save as PDF</button></p></div>
+        <p style="margin-top:1rem"><button type="button" class="ghost" id="printBtn">Save a PDF summary for your board</button></p></div>
       ${radar}
     </div>
     <h2>Action plan</h2>
     ${gaps.length ? '<ol class="plan">' + gaps.map(g => `<li><span class="sev ${g.level}">${g.level === 'no' ? 'Gap' : g.level === 'partly' ? 'Partly' : 'Check'}</span><b>${g.area}.</b> ${g.action}</li>`).join('') + '</ol>' : '<p>Nothing outstanding. Keep it rehearsed and reviewed.</p>'}
     <h2>Evidence to keep ready</h2>
     <ul class="ev">${[...new Set(evidence)].map(e => `<li>${e}</li>`).join('')}</ul>
-    <p class="note">A self-assessment against the duties as published, not legal advice or a compliance certificate. The duties are not expected in force before spring 2027: check GOV.UK for the commencement date. Want a second pair of eyes? <a href="https://www.linkedin.com/in/james-norman-beng-ceng-miet-rses-4b065b1/" target="_blank" rel="noopener">Talk to James</a>.</p>`;
+    <div class="ponly pfoot">Prepared with the free Martyn’s Law readiness check at jamesnorman.co.uk/security/martyns-law on ${today}. A self-assessment against the Terrorism (Protection of Premises) Act 2025 and the Home Office guidance as published; not legal advice or a compliance certificate. The main duties are not expected in force before spring 2027.</div>
+    <p class="note">A self-assessment against the duties as published, not legal advice or a compliance certificate. The duties are not expected in force before spring 2027: check GOV.UK for the commencement date. Want a second pair of eyes? <a href="/contact/?topic=Martyn%E2%80%99s%20Law">Talk to James</a>.</p>`;
   $('printBtn').addEventListener('click', () => window.print());
 }
 
+$('pname').value = state._name || '';
+$('pname').addEventListener('input', e => { state._name = e.target.value.slice(0, 120); save(); report(); });
 document.querySelectorAll('input[name="atier"]').forEach(r => r.addEventListener('change', () => { state._tier = r.value; save(); render(); }));
 window.startAssessment = t => {
   window.JN && JN.event('mlaw-assessment');
