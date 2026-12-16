@@ -1,6 +1,6 @@
 /* The stage acts: short daft routines the agents do on the front page, in the strip just above the seek waveform.
    James picked these by vote (December 2026, two rounds). Each act belongs to one agent. A random act comes on by itself
-   about ten seconds after the music starts, then every 45 to 90 seconds, each act once before any
+   now and then: the homepage's stage clock lets one routine of any kind on every 3 to 6 minutes, each act once before any
    repeats; the little stick man in the corner deals them first too.
    What they say lives in stickmen.js (DEFAULTS), so it can be changed on the admin page like the others.
 
@@ -977,7 +977,9 @@
     aragon: (k, s) => s.end + 1.4
   };
   // ── playing them ─────────────────────────────────────────────────────
-  const MAXLEN = 7;                                                              // seconds: James likes them short
+  // How long an act runs depends on what it is (James, December 2026): each keeps its own length between about 6 and 11 seconds.
+  // Anything naturally longer plays a little faster to fit (never more than half as fast again); short ones aren't stretched.
+  const MINLEN = 6, MAXLEN = 11;
   let lastAct = -1e9, current = null;
   function play(id, force) {
     const h = host(), sm = SM(), A = ACTS[id], el = document.getElementById('acts');
@@ -985,7 +987,7 @@
     if (!force && (!h.musicOn() || h.calm() || !h.ready() || !sm.here(id))) return false;
     if (force && !sm.on(id)) return false;
     h.setBusy(true); lastAct = performance.now();
-    const F = h.fig || 1, W = innerWidth / F, lines = {}, beat0 = clamp(h.beat() || 0.48, 0.3, 0.9), sp = clamp(measure(id, beat0, W) / MAXLEN, 1, 1.75);   // long acts play faster, so none outstays its welcome
+    const F = h.fig || 1, W = innerWidth / F, lines = {}, beat0 = clamp(h.beat() || 0.48, 0.3, 0.9), natural = measure(id, beat0, W), sp = clamp(natural / clamp(natural, MINLEN, MAXLEN), 1, 1.5);   // long acts play a little faster, so none outstays its welcome
     const k = { W, beat: beat0 * sp, line: key => (key in lines ? lines[key] : (lines[key] = sm.say(id, key) || '')) };
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMax meet" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="lp"></g><g class="lt"></g></svg><div class="fb"></div>`;
     const gp = el.querySelector('.lp'), gt = el.querySelector('.lt'), bub = el.querySelector('.fb'), paths = [], texts = [];
@@ -1029,18 +1031,20 @@
     return 40;
   }
   const list = () => Object.keys(ACTS).filter(id => { const sm = SM(); return sm && sm.on(id); });
-  // a random act comes on by itself: the first about ten seconds after the page settles, then one every 45 to 90 seconds
-  // (with or without music). Whoever is due on the main page gets a slightly better chance.
+  // a random act comes on by itself only when the homepage's stage clock says it's time (one routine of any kind every 3 to 6
+  // minutes, none in the first couple of minutes after play), and then only sometimes, so the other routines get their turn too.
+  // Whoever is due on the main page gets a slightly better chance.
   let nextAuto = performance.now() + 8000 + Math.random() * 4000, played = [];
   setInterval(() => {
     const h = host(), sm = SM(); if (!h || !sm || current) return;
     const now = performance.now();
-    if (now < nextAuto || h.busy() || h.calm() || !h.ready() || h.peekAgo() < 4000 || document.hidden || !document.body.classList.contains('music-on')) return;   // the stick men only come out once play has been pressed
+    if (now < nextAuto || (h.stageFree && !h.stageFree()) || h.busy() || h.calm() || !h.ready() || h.peekAgo() < 4000 || document.hidden || !document.body.classList.contains('music-on')) return;   // the stick men only come out once play has been pressed
+    if (Math.random() > 0.1) return;                                              // about one check in ten: the other routines get a look in
     const all = Object.keys(ACTS).filter(id => sm.on(id)); if (!all.length) return;
     let fresh = all.filter(id => !played.includes(id)); if (!fresh.length) { played = []; fresh = all; }   // every act comes round before any repeats
     const due = fresh.filter(id => sm.here(id)), pool = due.length && Math.random() < 0.35 ? due : fresh;
     const id = pool[Math.floor(Math.random() * pool.length)];
-    if (play(id, true)) { played.push(id); nextAuto = now + 45000 + Math.random() * 45000; }
+    if (play(id, true)) { played.push(id); nextAuto = now + 60000; }
   }, 3000);
   window.JN_acts = { play: (id, force = true) => play(id, force), list, measure, ids: Object.keys(ACTS), busy: () => !!current };
 })();

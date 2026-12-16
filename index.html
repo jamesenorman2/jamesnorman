@@ -554,7 +554,7 @@ const mixHex = (a, b, t) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.subst
 const UV_LO = Array.from({ length: 11 }, (_, n) => mixHex('#ffffff', '#8f4bff', n / 10));
 const UV_HI = Array.from({ length: 11 }, (_, n) => mixHex('#ffffff', '#c58cff', n / 10));
 let uv = null, uvK = 0, lastUv = -30;
-function startUv() { if (uv) return; lastUv = clockT; uv = { t0: clockT, life: 4 + Math.random() * 2.5 }; if (Math.random() < 0.5) setTimeout(uvPaint, 300); }   // sometimes an agent gets the face paint out
+function startUv() { if (uv) return; lastUv = clockT; uv = { t0: clockT, life: 4 + Math.random() * 2.5 }; if (stageFree() && Math.random() < 0.5) setTimeout(uvPaint, 300); }   // sometimes an agent gets the face paint out
 const rgbAt = deg => HUES[((Math.floor(deg / 10) % 36) + 36) % 36];
 let lloydKey = '', lloydState = null, lloydI = 0;          // where Agent Lloyd's lighting plan is up to
 let sheetBox = { x0: 0, x1: 0, y0: 0, y1: 0 };   // the waveform's outline on screen, for the scanning sheet
@@ -947,7 +947,7 @@ function onDrop(breakLen) {
   if (breakLen >= 8 && clockT - lastSmoke > 60 && !reduceMotion) startSmoke();          // smoke on the big drops
   if (!reduceMotion && clockT - lastFog > 45 && Math.random() < 0.4) startFog();          // and sometimes the smoke machine
   if (Math.random() < 0.3 && clockT - lastBolt > 20) strikeLightning(2);              // sometimes the drop brings lightning
-  if (Math.random() < 0.15) setTimeout(() => peek('scut'), 1500);                        // now and then, on a drop
+  if (stageFree() && Math.random() < 0.15) setTimeout(() => { if (stageFree()) peek('scut'); }, 1500);                        // now and then, on a drop
   nextPhrase = clockT + 0.01; sceneI = 0;                                                   // and the light show restarts on the drop
   const top = mountPeaks();                                                                       // and the red light lands on the tallest peak
   if (top) glows.push({ t0: clockT, life: 3.5 + Math.random() * 1.5, drop: true, mount: { row: top.row, i: top.peaks[0] }, du: (Math.random() - 0.5) * 0.08, size: 0.75 + Math.random() * 0.4 });
@@ -2543,6 +2543,18 @@ if (TV) {
 
 /* ─── Now and then an agent pops up to have a word, especially when you skip their track ─── */
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
+/* The stage clock (James, December 2026: the stick men are a joke that happens every so often, not a constant show).
+   However many routines there are, only one comes on by itself every 3 to 6 minutes, and the first not until 2 to 3½ minutes
+   after play is pressed. A pause of more than a minute starts that wait again. Pressing the stick man in the corner always
+   brings one on straight away, and the clock waits a full gap after it. */
+let stageNext = Infinity, playSince = 0, offFrom = 0;
+const stageFree = () => !!musicOn() && performance.now() >= stageNext;
+const stageUsed = () => { stageNext = performance.now() + 180000 + Math.random() * 180000; };
+setInterval(() => {
+  const now = performance.now();
+  if (musicOn()) { offFrom = 0; if (!playSince) { playSince = now; stageNext = Math.max(stageNext === Infinity ? 0 : stageNext, now + 120000 + Math.random() * 90000); } }
+  else if (playSince) { if (!offFrom) offFrom = now; else if (now - offFrom > 60000) { playSince = 0; stageNext = Infinity; } }
+}, 1000);
 let lastPeek = -1e9, peekTimer = 0;
 function peek(kind, forced) {
   if (!forced && !musicOn()) return;
@@ -2558,19 +2570,20 @@ function peek(kind, forced) {
   el.querySelector('.bub').textContent = custom ? pickOne(custom.lines) : (SM.say('peek', kind) || '…');
   el.querySelector('.nm').textContent = SM.shown(custom ? custom.agent : SM.who('peek'));
   el.style.left = (20 + Math.random() * 60) + 'vw';
-  el.classList.add('on'); clearTimeout(peekTimer); peekTimer = setTimeout(() => el.classList.remove('on'), 3600);
+  el.classList.add('on'); clearTimeout(peekTimer); peekTimer = setTimeout(() => el.classList.remove('on'), 5500);   // long enough to read what he says
+  stageUsed();
 }
-const maybePeek = (kind, odds) => setTimeout(() => { if (Math.random() < odds) peek(kind); }, 900);
+const maybePeek = (kind, odds) => setTimeout(() => { if (stageFree() && Math.random() < odds) peek(kind); }, 900);
 $('nextBtn').addEventListener('click', () => maybePeek('next', 0.65));
 $('prevBtn').addEventListener('click', () => maybePeek('prev', 0.5));
 $('scrub').addEventListener('pointerup', () => { if (musicOn()) maybePeek('seek', 0.5); });
 addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea')) return; const k = e.key.toLowerCase(); if (k === 'n') maybePeek('next', 0.65); else if (k === 'p') maybePeek('prev', 0.5); });
-setInterval(() => { if (musicOn() && performance.now() - lastPeek > 240000 && Math.random() < 0.3) peek('idle'); }, 30000);   // very occasionally, out of nowhere
+setInterval(() => { if (stageFree() && performance.now() - lastPeek > 240000 && Math.random() < 0.3) peek('idle'); }, 30000);   // very occasionally, out of nowhere
 // On a big breakdown: now and then an agent pops up to say how good it is, and once in a while
 // one brings a chair on, climbs up and dances on it with their hands in the air.
 let chairBusy = false, lastChair = -1e9;
 function onBigBreak() {
-  if (!document.body.classList.contains('intro-done') || calm) return;
+  if (!document.body.classList.contains('intro-done') || calm || !stageFree()) return;
   const now = performance.now();
   if (!chairBusy && now - lastChair > 150000 && Math.random() < 0.45) { chairDance(); return; }
   if (Math.random() < 0.7) { if (now - lastPeek > 20000) peek('break'); }
@@ -2678,7 +2691,7 @@ function pooRun(force) {
   ch.setAttribute('d', ''); pt.setAttribute('d', ''); fx.setAttribute('d', ''); el.querySelector('.tx').textContent = '';
   const vw = innerWidth / 100, start = 8 + Math.random() * 20, looAt = Math.min(start + 30, 70);
   el.style.left = start + 'vw'; loo.style.left = looAt + 'vw'; el.classList.add('on'); loo.classList.add('on');
-  const G = 92, CX = 48, T0 = performance.now(), END = 16.6, PLUG = 1.7, S = { panic: SM.say('poo', 'panic'), late: SM.say('poo', 'late'), crime: SM.say('poo', 'crime') };
+  const G = 92, CX = 48, T0 = performance.now(), END = 16.6, PLUG = 1.7, PACE = 1.45, S = { panic: SM.say('poo', 'panic'), late: SM.say('poo', 'late'), crime: SM.say('poo', 'crime') };
   const brEl = loo.querySelector('.br'), bits = [], endL = looAt + 7;                           // little brown bits: they fall from his bottom and stay on the floor
   brEl.setAttribute('d', ''); let nextBit = 7.3, lastT = 0;
   const pose = (hx, hy, legA, legB, armL, armR) => {
@@ -2688,7 +2701,7 @@ function pooRun(force) {
   };
   const say = (txt, on) => { if (on) { if (bub.textContent !== txt) bub.textContent = txt; bub.classList.add('on'); } else bub.classList.remove('on'); };
   const tick = () => {
-    const rawT = (performance.now() - T0) / 1000, beat = music.beat || 0.47, hy0 = G - 15;
+    const rawT = (performance.now() - T0) / 1000 * PACE, beat = music.beat || 0.47, hy0 = G - 15;
     // the scene before the panic is cut out of the clock, so everything after it keeps its old timing
     const plugging = rawT >= 3 && rawT < 3 + PLUG, t = rawT >= 3 + PLUG ? rawT - PLUG : rawT;
     if (rawT > END + PLUG) { el.classList.remove('on'); loo.classList.remove('on'); say('', false); setTimeout(() => { brEl.setAttribute('d', ''); pt.setAttribute('d', ''); chairBusy = false; }, 500); return; }
@@ -2730,7 +2743,7 @@ function pooRun(force) {
   };
   requestAnimationFrame(tick);
 }
-setInterval(() => { if (musicOn() && performance.now() - lastPoo > 420000 && performance.now() - lastPeek > 30000 && Math.random() < 0.12) pooRun(); }, 30000);   // very occasionally
+setInterval(() => { if (stageFree() && performance.now() - lastPoo > 420000 && performance.now() - lastPeek > 30000 && Math.random() < 0.12) pooRun(); }, 30000);   // very occasionally
 // Frankie's pick: a stick man with a cooking pot on his head, banging it with a spoon on every beat.
 function potDrum(force) {
   if (!force && !musicOn()) return;                     // the visitors only turn up while the music is playing
@@ -2788,7 +2801,7 @@ function potDrum(force) {
   requestAnimationFrame(tick);
 }
 let lastPot = -1e9;
-setInterval(() => { if (musicOn() && !chairBusy && performance.now() - lastPot > 480000 && performance.now() - lastPeek > 30000 && Math.random() < 0.12) { lastPot = performance.now(); (Math.random() < 0.5 ? potDrum : catStroke)(); } }, 30000);   // now and then
+setInterval(() => { if (stageFree() && !chairBusy && performance.now() - lastPot > 480000 && performance.now() - lastPeek > 30000 && Math.random() < 0.12) { lastPot = performance.now(); (Math.random() < 0.5 ? potDrum : catStroke)(); } }, 30000);   // now and then
 // Frankie and his tiger baby: a cat strolls in, he gives it a stroke, and says so.
 function catPath(x, y, f, sit, step) {
   const w = Math.sin(step) * 1.6;
@@ -2858,12 +2871,12 @@ function argonChase(force) {
   const svg = el.querySelector('svg'), ac = el.querySelector('.ac'), am = el.querySelector('.am'), at = el.querySelector('.at'), al = el.querySelector('.al'), ab = el.querySelector('.ab');
   const bubble = (x, y, str) => { if (!str) { ab.setAttribute('d', ''); at.textContent = ''; return; } const w = Math.max(20, str.length * 7 + 12), h = 17, l = x - w / 2, r = x + w / 2, b = y, tp = y - h; ab.setAttribute('d', `M${l + 4} ${tp}H${r - 4}q4 0 4 4V${b - 4}q0 4 -4 4H${x + 3}L${x} ${b + 5}L${x - 3} ${b}H${l + 4}q-4 0 -4 -4V${tp + 4}q0 -4 4 -4Z`); at.setAttribute('x', x); at.setAttribute('y', b - 4.5); at.textContent = str; };   // a speech bubble
   const W = innerWidth / FIG, G = 56, T0 = performance.now(), dir = Math.random() < 0.5 ? -1 : 1, startX = dir < 0 ? W + 40 : -40;
-  const catchX = W * (0.3 + Math.random() * 0.4), V = 170 / FIG, T1 = Math.abs(startX - catchX) / V, TP = T1 + 0.9, TD = TP + 9, END = TD + 3.2;
+  const catchX = W * (0.3 + Math.random() * 0.4), V = 170 / FIG, T1 = Math.abs(startX - catchX) / V, TP = T1 + 0.9, TD = TP + 9, END = TD + 3.2, PACE = Math.min(1.5, Math.max(1, END / 12));   // never much past 12 seconds
   svg.setAttribute('viewBox', `0 0 ${W} 64`); svg.setAttribute('preserveAspectRatio', 'xMinYMax meet'); el.classList.add('on');
   ac.setAttribute('vector-effect', 'non-scaling-stroke'); ac.setAttribute('stroke-width', '1.8');
   const setCat = (cx, y, fd, sit, step, paws) => { ac.setAttribute('transform', `translate(${cx} ${y}) scale(1.3)`); ac.setAttribute('d', wildCat(0, 0, fd, sit, step) + (paws ? `M-3 -7l-3 ${-4 - Math.sin(step * 0.57) * 2}M3 -7l3 ${-4 + Math.sin(step * 0.57) * 2}` : '')); };   // big Aragon
   const tick = () => {
-    const t = (performance.now() - T0) / 1000, beat = Math.max(0.3, Math.min(1, music.beat || 0.47));
+    const t = (performance.now() - T0) / 1000 * PACE, beat = Math.max(0.3, Math.min(1, music.beat || 0.47));
     if (t > END) { el.classList.remove('on'); ac.setAttribute('d', ''); am.setAttribute('d', ''); bubble(0, 0, ''); al.textContent = ''; chairBusy = false; return; }
     let cx, my, mx, f = dir, sit = false, up = false, say = '', hop = 0, sway = 0, hx = null;
     if (t < T1) {                                                               // the chase: the mouse zig-zags ahead, the cat gains on it
@@ -2888,7 +2901,7 @@ function argonChase(force) {
   };
   requestAnimationFrame(tick);
 }
-setInterval(() => { if (!chairBusy && performance.now() - lastArgon > 300000 && performance.now() - lastPeek > 20000 && Math.random() < 0.1) argonChase(); }, 30000);   // every so often
+setInterval(() => { if (stageFree() && !chairBusy && performance.now() - lastArgon > 300000 && performance.now() - lastPeek > 20000 && Math.random() < 0.1) argonChase(); }, 30000);   // every so often
 window.JN_argon = () => { chairBusy = false; argonChase(true); };
 // The family: Agent Wifeo strolls on looking for James (she wants kisses), her three little ones and the two cats trot along behind her,
 // the little ones ask where Daddy is, and off they all go to watch him DJ. A main player: every few minutes, whoever is due on the roster.
@@ -2948,7 +2961,7 @@ function familyParade(force) {
     { n: 'OATIE MAN', sc: 0.52, sg: 112, o: { baby: 1, shades: 1 } }, { n: 'ARAGON', cat: 1, sg: 142 }, { n: 'TIGER BABY', cat: 1, sg: 172 },
     { n: 'NORMAL', sc: 1, sg: 0, from: 1, o: { shades: 1 } }];            // a crew walk: everyone in shades, in step. (No headphones on Daddy.)
   cast.forEach(c => { c.d = c.sg / V; c.sp = stopX - dir * c.sg; c.arr = Math.abs(c.sp - startX) / V + c.d; });
-  const a0 = cast[0].arr, L0 = a0 + 12, END = L0 + (W + 260) / V + 1;
+  const a0 = cast[0].arr, L0 = a0 + 12, END = L0 + (W + 260) / V + 1, PACE = Math.min(1.5, Math.max(1, END / 12.5));   // shorter, but not so fast the talking can't be read
   { const dd = cast[6]; dd.start = dir > 0 ? W + 70 : -70; dd.sp = stopX + dir * 46; dd.arr = a0 + 3.2; dd.run = a0 + 1.6; }                    // Daddy hurries on from the other side, holding a record, just after they start asking where he is
   const S = { find: SM.say('family', 'find'), kiss: SM.say('family', 'kisses'), d1: SM.say('family', 'daddy1'), d2: SM.say('family', 'daddy2'), d3: SM.say('family', 'daddy3'), love: SM.say('family', 'love'), silly: SM.say('family', 'silly'), baby: SM.say('family', 'baby'), rec: SM.say('family', 'record') };
   const talk = [[0, a0 + 0.2, a0 + 2.2, S.find], [1, a0 + 2.3, a0 + 3.8, S.d1], [6, a0 + 3.9, a0 + 5.6, S.rec], [0, a0 + 5.6, a0 + 7, 'Crew. Let’s go.'], [3, a0 + 8, a0 + 9.4, S.baby], [1, a0 + 10, a0 + 11.8, S.love], [4, a0 + 6, a0 + 7.2, '♥']];
@@ -2957,7 +2970,7 @@ function familyParade(force) {
   const P = cast.map((c, i) => el.querySelector('.p' + i)), N = cast.map((c, i) => el.querySelector('.n' + i)), B = cast.map((c, i) => el.querySelector('.b' + i)), Hh = Array.from({ length: 16 }, (_, k) => el.querySelector('.h' + k));
   el.classList.add('on');
   const tick = () => {
-    const t = (performance.now() - T0) / 1000;
+    const t = (performance.now() - T0) / 1000 * PACE;
     if (t > END) { el.classList.remove('on'); chairBusy = false; el.innerHTML = ''; return; }
     const xs = [], tops = [];
     cast.forEach((c, i) => {
@@ -3011,7 +3024,7 @@ function familyParade(force) {
   };
   requestAnimationFrame(tick);
 }
-setInterval(() => { if (!chairBusy && performance.now() - lastFam > 150000 && performance.now() - lastPeek > 20000 && Math.random() < 0.35) familyParade(); }, 20000);   // every few minutes
+setInterval(() => { if (stageFree() && !chairBusy && performance.now() - lastFam > 150000 && performance.now() - lastPeek > 20000 && Math.random() < 0.35) familyParade(); }, 20000);   // every few minutes
 window.JN_family = () => { chairBusy = false; familyParade(true); };
 
 // ─── Agent Sanassi: runs on in his red shorts, does a daft kneeling, bending-down, stabbing-hands dance, shouts "Seven more.", runs off and climbs a building ───
@@ -3023,7 +3036,7 @@ function sansRun(force) {
   if (!el || chairBusy || calm || !sansHere() || (!force && !document.body.classList.contains('intro-done'))) return;
   chairBusy = true; lastSans = performance.now();
   const W = innerWidth / FIG, G = 250, T0 = performance.now(), cx = Math.max(90, Math.min(W - 200, W * 0.38)), xw = Math.max(cx + 120, W - (W < 560 ? 80 : 120)), bw = Math.min(70, W - xw - 6), BH = 205;
-  const tRun = 2.2, tDance = tRun + 6, tShout = tDance + 1.8, tGo = tShout + 1.8, tClimb = tGo + 3.6, tRoof = tClimb + 2, END = tRoof + 1.2;
+  const tRun = 2.2, tDance = tRun + 6, tShout = tDance + 1.8, tGo = tShout + 1.8, tClimb = tGo + 3.6, tRoof = tClimb + 2, END = tRoof + 1.2, PACE = END / 12;   // about 12 seconds
   const S = Math.sin, C = Math.cos, pt = (a, b) => `${a.toFixed(1)} ${b.toFixed(1)}`;
   const limb = (a, k, f) => `M${pt(...a)}L${pt(...k)}L${pt(...f)}`;
   const circ = (cxx, cy, r) => `M${cxx + r} ${cy}a${r} ${r} 0 1 0 ${-2 * r} 0a${r} ${r} 0 1 0 ${2 * r} 0`;
@@ -3035,7 +3048,7 @@ function sansRun(force) {
   el.classList.add('on'); el.style.opacity = 1;
   const say = (txt, x, y) => { if (B.textContent !== txt) B.textContent = txt; B.style.left = Math.max(70, Math.min(innerWidth - 70, x * FIG)) + 'px'; B.style.top = (260 * (1 - FIG) + y * FIG) + 'px'; B.classList.toggle('on', !!txt); B.style.fontWeight = txt === 'SEVEN MORE.' ? '600' : '400'; B.style.fontSize = txt === 'SEVEN MORE.' ? '1.05rem' : '.72rem'; };
   const tick = () => {
-    const t = (performance.now() - T0) / 1000;
+    const t = (performance.now() - T0) / 1000 * PACE;
     if (t > END) { el.classList.remove('on'); chairBusy = false; el.innerHTML = ''; return; }
     let d = '', hx = 0, hy = 0, nx = cx, top = G - 40, msg = '';
     if (t < tRun) {                                                              // running on from the left
@@ -3070,7 +3083,7 @@ function sansRun(force) {
   requestAnimationFrame(tick);
 }
 const pickOneStable = list => list[Math.floor(performance.now() / 1500) % list.length];
-setInterval(() => { if (!chairBusy && performance.now() - lastSans > 200000 && performance.now() - lastPeek > 20000 && Math.random() < 0.3) sansRun(); }, 25000);   // every few minutes
+setInterval(() => { if (stageFree() && !chairBusy && performance.now() - lastSans > 200000 && performance.now() - lastPeek > 20000 && Math.random() < 0.3) sansRun(); }, 25000);   // every few minutes
 window.JN_sanassi = () => { chairBusy = false; sansRun(true); };
 
 // The switch: while music plays the site is James Normal (the name's last letter flips to L, and the header shows Music, Agents
@@ -3122,7 +3135,7 @@ window.JN_sanassi = () => { chairBusy = false; sansRun(true); };
 }
 // what the stage acts (assets/acts.js) need from this page
 window.JN_host = { fig: FIG, famFig, musicOn: () => !!musicOn(), busy: () => chairBusy, setBusy: v => { chairBusy = v; }, calm: () => calm,
-  ready: () => document.body.classList.contains('intro-done'), peekAgo: () => performance.now() - lastPeek, beat: () => (window.JN_BEAT ? window.JN_BEAT().period : 0.48) };
+  ready: () => document.body.classList.contains('intro-done'), stageFree: () => stageFree(), peekAgo: () => performance.now() - lastPeek, beat: () => (window.JN_BEAT ? window.JN_BEAT().period : 0.48) };
 window.JN_cat = () => { chairBusy = false; catStroke(true); };
 window.JN_pot = () => { chairBusy = false; potDrum(true); };
 // ─── The little stick man in the corner: every so often he does something daft ───
@@ -3229,8 +3242,8 @@ const cornerAct = (() => {
   }
   draw(IDLE);
   // something daft once a minute (the first one a little after the page settles); if he can't right now (the intro, Calm mode), he tries again shortly
-  const loop = wait => setTimeout(() => { loop(play() ? 60000 : 5000); }, wait);
-  loop(15000);
+  const loop = wait => setTimeout(() => { loop(play() ? 150000 + Math.random() * 120000 : 5000); }, wait);   // now and then, not every minute
+  loop(90000 + Math.random() * 60000);
   play.list = Object.keys(acts); play.busy = () => busy;
   return play;
 })();
@@ -3263,7 +3276,7 @@ setInterval(() => {
   const b = routineBusy(); $('stickBtn').classList.remove('busy');                    // never greyed out: a click while one is playing is queued
   if (queuedClick && !b) { queuedClick = false; $('stickBtn').click(); } $('stickBtn').setAttribute('aria-disabled', 'false');
   $('stickBtn').title = 'Bring on a stick man';
-  if (!chairBusy) busyAt = 0; else if (!busyAt) busyAt = performance.now(); else if (performance.now() - busyAt > 90000) { chairBusy = false; busyAt = 0; }   // never stuck on: if something has been "playing" for 90 seconds it has failed
+  if (!chairBusy) busyAt = 0; else if (!busyAt) { busyAt = performance.now(); stageUsed(); } else if (performance.now() - busyAt > 90000) { chairBusy = false; busyAt = 0; }   // never stuck on: if something has been "playing" for 90 seconds it has failed
 }, 150);
 $('stickBtn').addEventListener('click', () => {
   if (routineBusy()) { queuedClick = true; setTimeout(() => { queuedClick = false; }, 60000); return; }   // a click during another routine is remembered: he comes on as soon as it ends
@@ -3312,7 +3325,7 @@ requestAnimationFrame(frame);
 <script src="/assets/vip.js?v=1" defer></script>
 <script>
 // the stage acts (88 KB) only matter once play has been pressed, so they load after everything else
-addEventListener('load', () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { const s = document.createElement('script'); s.src = '/assets/acts.js?v=14'; document.body.appendChild(s); }, { timeout: 3000 }));
+addEventListener('load', () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { const s = document.createElement('script'); s.src = '/assets/acts.js?v=15'; document.body.appendChild(s); }, { timeout: 3000 }));
 </script>
 </body>
 </html>
