@@ -2950,28 +2950,29 @@ function famFig(x, G, sc, step, o) {
   else d += `M${x} ${shY + 2 * sc}L${x + sw * 0.9} ${shY + 12 * sc}M${x} ${shY + 2 * sc}L${x - sw * 0.9} ${shY + 12 * sc}`;
   return { d, top: hdY - hr };
 }
-let lastFam = -1e9;
+let lastFam = performance.now();                               // very, very rare (James): never in the first half hour on the page
 function familyParade(force) {
   if (!force && !musicOn()) return;                     // the visitors only turn up while the music is playing
   const el = $('family');
   if (!el || chairBusy || calm || !SM.on('family') || (!force && !document.body.classList.contains('intro-done'))) return;
   chairBusy = true; lastFam = performance.now();
-  const W = innerWidth / FIG, G = 100, V = 125 / FIG, dir = Math.random() < 0.5 ? 1 : -1, startX = dir > 0 ? -70 : W + 70, T0 = performance.now(), stopX = W * (0.3 + 0.4 * Math.random());
+  const W = innerWidth / FIG, G = 100, V = 190 / FIG, dir = Math.random() < 0.5 ? 1 : -1, startX = dir > 0 ? -70 : W + 70, T0 = performance.now(), stopX = W * (0.3 + 0.4 * Math.random());
   const cast = [{ n: 'WIFEO', sc: 1, sg: 0, o: { dress: 1, hair: 1, shades: 1 } }, { n: 'FRANKIE', sc: 0.72, sg: 46, o: { tuft: 1, shades: 1 } }, { n: 'JACK MAN', sc: 0.72, sg: 80, o: { cap: 1, shades: 1 } },
     { n: 'OATIE MAN', sc: 0.52, sg: 112, o: { baby: 1, shades: 1 } }, { n: 'ARAGON', cat: 1, sg: 142 }, { n: 'TIGER BABY', cat: 1, sg: 172 },
     { n: 'NORMAL', sc: 1, sg: 0, from: 1, o: { shades: 1 } }];            // a crew walk: everyone in shades, in step. (No headphones on Daddy.)
   cast.forEach(c => { c.d = c.sg / V; c.sp = stopX - dir * c.sg; c.arr = Math.abs(c.sp - startX) / V + c.d; });
-  const a0 = cast[0].arr, L0 = a0 + 12, END = L0 + (W + 260) / V + 1, PACE = Math.min(1.5, Math.max(1, END / 12.5));   // shorter, but not so fast the talking can't be read
+  const a0 = cast[0].arr, L0 = a0 + 8.6, END = L0 + 2.6, PACE = 1;   // kept short (James, December 2026): a brisk walk on, the story, and they fade out as they set off
   { const dd = cast[6]; dd.start = dir > 0 ? W + 70 : -70; dd.sp = stopX + dir * 46; dd.arr = a0 + 3.2; dd.run = a0 + 1.6; }                    // Daddy hurries on from the other side, holding a record, just after they start asking where he is
   const S = { find: SM.say('family', 'find'), kiss: SM.say('family', 'kisses'), d1: SM.say('family', 'daddy1'), d2: SM.say('family', 'daddy2'), d3: SM.say('family', 'daddy3'), love: SM.say('family', 'love'), silly: SM.say('family', 'silly'), baby: SM.say('family', 'baby'), rec: SM.say('family', 'record') };
-  const talk = [[0, a0 + 0.2, a0 + 2.2, S.find], [1, a0 + 2.3, a0 + 3.8, S.d1], [6, a0 + 3.9, a0 + 5.6, S.rec], [0, a0 + 5.6, a0 + 7, 'Crew. Let’s go.'], [3, a0 + 8, a0 + 9.4, S.baby], [1, a0 + 10, a0 + 11.8, S.love], [4, a0 + 6, a0 + 7.2, '♥']];
+  const talk = [[0, a0 + 0.2, a0 + 2.2, S.find], [1, a0 + 2.3, a0 + 3.8, S.d1], [6, a0 + 3.9, a0 + 5.6, S.rec], [0, a0 + 5.6, a0 + 6.9, 'Crew. Let’s go.'], [1, a0 + 7, a0 + 8.5, S.love], [4, a0 + 6, a0 + 7.2, '♥']];
   el.innerHTML = `<svg viewBox="0 0 ${W} 120" preserveAspectRatio="xMinYMax meet" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">` + cast.map((c, i) => `<path class="p${i}"/><text class="n${i}" fill="#fff" stroke="none" font-size="9" font-family="IBM Plex Mono, monospace" text-anchor="middle" opacity=".55">${c.n}</text>`).join('') +
     Array.from({ length: 16 }, (_, k) => `<text class="h${k}" fill="#fff" stroke="none" font-size="11" text-anchor="middle"></text>`).join('') + '</svg>' + cast.map((c, i) => `<div class="fb b${i}"></div>`).join('');
   const P = cast.map((c, i) => el.querySelector('.p' + i)), N = cast.map((c, i) => el.querySelector('.n' + i)), B = cast.map((c, i) => el.querySelector('.b' + i)), Hh = Array.from({ length: 16 }, (_, k) => el.querySelector('.h' + k));
   el.classList.add('on');
   const tick = () => {
     const t = (performance.now() - T0) / 1000 * PACE;
-    if (t > END) { el.classList.remove('on'); chairBusy = false; el.innerHTML = ''; return; }
+    if (t > END) { el.classList.remove('on'); chairBusy = false; el.innerHTML = ''; el.style.opacity = ''; return; }
+    el.style.opacity = t > END - 1 ? Math.max(0, END - t) : '';                 // they fade out as they head off
     const xs = [], tops = [];
     cast.forEach((c, i) => {
       const tt = t - c.d, leave = L0 + i * 0.3; let x, mv;
@@ -3024,7 +3025,7 @@ function familyParade(force) {
   };
   requestAnimationFrame(tick);
 }
-setInterval(() => { if (stageFree() && !chairBusy && performance.now() - lastFam > 150000 && performance.now() - lastPeek > 20000 && Math.random() < 0.35) familyParade(); }, 20000);   // every few minutes
+setInterval(() => { if (stageFree() && !chairBusy && performance.now() - lastFam > 1800000 && performance.now() - lastPeek > 20000 && Math.random() < 0.03) familyParade(); }, 20000);   // very, very rare: at most once every half hour, and only a small chance even then
 window.JN_family = () => { chairBusy = false; familyParade(true); };
 
 // ─── Agent Sanassi: runs on in his red shorts, does a daft kneeling, bending-down, stabbing-hands dance, shouts "Seven more.", runs off and climbs a building ───
