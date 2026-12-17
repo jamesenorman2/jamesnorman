@@ -321,6 +321,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 <input type="file" id="file" accept="audio/*">
 
 <script src="/assets/stickmen.js?v=24"></script>
+<script src="/assets/ridge-gl.js?v=1"></script>
 <script>
 (() => {
 'use strict';
@@ -1173,13 +1174,18 @@ const glTerrain = () => { const q = new URLSearchParams(location.search).get('te
 const glWanted = () => { const q = new URLSearchParams(location.search).get('gl'); if (q === '0') return false; if (q === '1') return true; try { return !!(SM && SM.cfg && SM.cfg.switches && SM.cfg.switches.gl === true); } catch (e) { return false; } };
 const PX = new Float32Array(POINTS), PY = new Float32Array(POINTS), PZ = new Float32Array(POINTS), PBX = new Float32Array(POINTS), PBY = new Float32Array(POINTS), PH = new Float32Array(POINTS);
 // per-point constants across a line: its position, and sin/cos of 3u for the ripple
+// GPU preview (/?gl3d=1): the ridge lines handed to assets/ridge-gl.js in world space and drawn on the graphics card.
+// Read once at load: the address changes when a page opens over the player.
+const RG = window.JN_RIDGE, WX = new Float32Array(POINTS), WY = new Float32Array(POINTS), WZ = new Float32Array(POINTS), BX = new Float32Array(POINTS), BY = new Float32Array(POINTS), BZ = new Float32Array(POINTS);
+let gl3d = !!(RG && RG.wanted && RG.init());
+if (gl3d) { const tag = document.getElementById('glTag'); if (tag) { tag.hidden = false; tag.textContent = 'GPU preview'; tag.title = 'The front visual is drawn on the graphics card. Click to go back to the usual one.'; tag.onclick = () => { location.href = '/'; }; } }
 const UX = new Float64Array(POINTS), S3 = new Float64Array(POINTS), C3 = new Float64Array(POINTS);
 for (let i = 0; i < POINTS; i++) { const u = -1 + 2 * i / (POINTS - 1); UX[i] = u * RECT_W / 2; S3[i] = Math.sin(u * 3); C3[i] = Math.cos(u * 3); }
 function draw(phase) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
-  const useGL = glWanted() && G.ready(W, H, DPR); if (useGL) G.begin();
+  const useGL = !gl3d && glWanted() && G.ready(W, H, DPR); if (useGL) G.begin();
   const terrain = useGL && glTerrain();
 
   // camera basis, with the barrel roll applied
@@ -1216,6 +1222,7 @@ function draw(phase) {
   const sheetY = sheetBox.y0 < sheetBox.y1 ? sheetBox.y0 + (sheetBox.y1 - sheetBox.y0) * ((clockT * 0.3) % 1) : -1e9, SHEET = '#33ff8a';   // no glow band of its own: only the waveform's lines light up
   const box = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }, grow = (x, y) => { if (x < box.x0) box.x0 = x; if (x > box.x1) box.x1 = x; if (y < box.y0) box.y0 = y; if (y > box.y1) box.y1 = y; };
   const curlK = shape.curl * Math.PI / RECT_D, rip = shape.ripple * 0.22;
+  if (gl3d) RG.begin({ C: [c0, c1, c2], f: [f0, f1, f2], r: [r0, r1, r2], u: [u0, u1, u2], F, cx, cy, W, H, dpr: DPR, dense: DENSE, fogFar, kick: kickGlow, sheetY: look === 'sheet' ? sheetY : -1e9 });
 
   // the lines: newest at the far edge, sliding towards the near edge
   for (let a = 0; a < SHOW; a++) {
@@ -1227,7 +1234,7 @@ function draw(phase) {
     const mirror = look === 'mirror', spikes = look === 'spikes';
     // a flat line (no sound) only needs a few points to follow the curve; a line with peaks needs them all
     let flat = true; for (let i = 0; i < POINTS; i++) if (row[i] > 0) { flat = false; break; }
-    const step = flat ? 8 : 1;
+    const step = flat && !gl3d ? 8 : 1;
     // surfInto() inlined: everything that is the same along a line (the curl, ripple phase and twist)
     // is worked out once per line instead of once per point; the result is identical
     const sv = v * RECT_D;
@@ -1243,6 +1250,8 @@ function draw(phase) {
       let x = UX[i], y = y0 + (rip ? rc * S3[i] + rs * C3[i] : 0) + ny * h;
       if (tw) { const X = x; x = X * tc - y * ts; y = X * ts + y * tc; }
       projectXYZ(x, y, z0 + nz * h - RECT_D0 / 2, i);
+      if (gl3d) { WX[i] = x; WY[i] = y; WZ[i] = z0 + nz * h - RECT_D0 / 2;
+        if (RG.solid) { let bx = UX[i], by = y0 + (rip ? rc * S3[i] + rs * C3[i] : 0); if (tw) { const X = bx; bx = X * tc - by * ts; by = X * ts + by * tc; } BX[i] = bx; BY[i] = by; BZ[i] = z0 - RECT_D0 / 2; } }
       if (terrain) { PH[i] = h; let bx = UX[i], by = y0 + (rip ? rc * S3[i] + rs * C3[i] : 0); if (tw) { const X = bx; bx = X * tc - by * ts; by = X * ts + by * tc; } projectB(bx, by, z0 - RECT_D0 / 2, i); }
       if (PZ[i] > 0) { zsum += PZ[i]; n++; }
       if (i === POINTS - 1) break;
@@ -1264,6 +1273,12 @@ function draw(phase) {
       else ctx.globalAlpha *= 0.45;
     }
     if (look === 'sheet') ctx.globalAlpha *= 0.6;
+    if (gl3d) {                                                                     // the graphics card does the width, fade and smoothing per point
+      for (let i = 0; i < POINTS; i++) if (PZ[i] > 0) grow(PX[i], PY[i]);
+      const base = Math.max(0.5, Math.min(2.2, 0.9 * F / zc / 260 / Math.sqrt(DENSE)));
+      RG.row(WX, WY, WZ, POINTS, { colour: ctx.strokeStyle, alpha: ctx.globalAlpha, wmul: ctx.lineWidth / base, fog: Math.max(0.02, Math.min(1, (fogFar - zc) / (fogFar * 0.45) * (1 + kickGlow * 0.22))) }, RG.solid ? BX : null, BY, BZ);
+      continue;
+    }
     { const minW = 1 / DPR; if (ctx.lineWidth < minW) { ctx.globalAlpha *= ctx.lineWidth / minW; ctx.lineWidth = minW; } }   // never thinner than one screen pixel: on an ordinary PC screen a half-pixel line shimmers as it moves, so draw it a full pixel wide and fainter instead
     if (useGL) {                                                                    // the GPU takes the line as a string of little segments
       let col = G.rgb(ctx.strokeStyle), al = ctx.globalAlpha, lw = ctx.lineWidth * DPR, soft = 1, pi = -1;
@@ -1300,6 +1315,7 @@ function draw(phase) {
   }
   
   if (useGL) { G.end(0, 0, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(G.canvas, 0, 0, W, H); }
+  if (gl3d) { RG.end(); ctx.globalAlpha = 1; ctx.drawImage(RG.canvas, 0, 0, W, H); }
   sheetBox = box;
   // the rectangle's two long sides, so it reads as a shape when you fly out
   ctx.globalAlpha = 0.45; ctx.lineWidth = 1;
