@@ -321,7 +321,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 <input type="file" id="file" accept="audio/*">
 
 <script src="/assets/stickmen.js?v=24"></script>
-<script src="/assets/ridge-gl.js?v=1"></script>
+<script src="/assets/ridge-gl.js?v=2"></script>
 <script>
 (() => {
 'use strict';
@@ -1174,11 +1174,12 @@ const glTerrain = () => { const q = new URLSearchParams(location.search).get('te
 const glWanted = () => { const q = new URLSearchParams(location.search).get('gl'); if (q === '0') return false; if (q === '1') return true; try { return !!(SM && SM.cfg && SM.cfg.switches && SM.cfg.switches.gl === true); } catch (e) { return false; } };
 const PX = new Float32Array(POINTS), PY = new Float32Array(POINTS), PZ = new Float32Array(POINTS), PBX = new Float32Array(POINTS), PBY = new Float32Array(POINTS), PH = new Float32Array(POINTS);
 // per-point constants across a line: its position, and sin/cos of 3u for the ripple
-// GPU preview (/?gl3d=1): the ridge lines handed to assets/ridge-gl.js in world space and drawn on the graphics card.
+// The ridge lines are handed to assets/ridge-gl.js in world space and drawn on the graphics card (/?gl3d=0 for the 2D drawing).
+// If WebGL2 isn't there, or the graphics card resets, the 2D drawing below takes over.
 // Read once at load: the address changes when a page opens over the player.
 const RG = window.JN_RIDGE, WX = new Float32Array(POINTS), WY = new Float32Array(POINTS), WZ = new Float32Array(POINTS), BX = new Float32Array(POINTS), BY = new Float32Array(POINTS), BZ = new Float32Array(POINTS);
 let gl3d = !!(RG && RG.wanted && RG.init());
-if (gl3d) { const tag = document.getElementById('glTag'); if (tag) { tag.hidden = false; tag.textContent = 'GPU preview'; tag.title = 'The front visual is drawn on the graphics card. Click to go back to the usual one.'; tag.onclick = () => { location.href = '/'; }; } }
+if (gl3d) RG.onLost = () => { gl3d = false; };
 const UX = new Float64Array(POINTS), S3 = new Float64Array(POINTS), C3 = new Float64Array(POINTS);
 for (let i = 0; i < POINTS; i++) { const u = -1 + 2 * i / (POINTS - 1); UX[i] = u * RECT_W / 2; S3[i] = Math.sin(u * 3); C3[i] = Math.cos(u * 3); }
 function draw(phase) {

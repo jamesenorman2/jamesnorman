@@ -1,4 +1,4 @@
-/* The front page's ridge lines, drawn on the graphics card (preview: /?gl3d=1, and /?gl3d=1&solid=1 for hidden lines).
+/* The front page's ridge lines, drawn on the graphics card. On by default; /?gl3d=0 for the old 2D drawing, /?solid=1 for hidden lines.
 
    The page still works out where every line is (its 160 heights, the curl, twist and ripple, exactly as before) and hands
    each line to this file in world space. Here, instead of flat 2D strokes:
@@ -86,6 +86,7 @@
       R.canvas = document.createElement('canvas');
       gl = R.canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
       if (!gl) return false;
+      R.canvas.addEventListener('webglcontextlost', () => { R.ok = false; if (R.onLost) R.onLost(); });   // graphics card reset: the page goes back to 2D
       pLine = prog(VS_LINE, FS_LINE); pFill = prog(VS_FILL, FS_FILL);
       for (const n of ['u_C', 'u_f', 'u_r', 'u_u', 'u_F', 'u_dense', 'u_dpr', 'u_fogFar', 'u_kick', 'u_rowA', 'u_rowFog', 'u_wmul', 'u_c', 'u_view', 'u_col', 'u_sheetCol', 'u_sheetY', 'u_viewH']) U[n] = gl.getUniformLocation(pLine, n);
       for (const n of ['u_C', 'u_f', 'u_r', 'u_u', 'u_F', 'u_c', 'u_view']) UF[n] = gl.getUniformLocation(pFill, n);
@@ -170,7 +171,7 @@
   };
 
   const q = new URLSearchParams(location.search);
-  R.wanted = q.get('gl3d') === '1';
+  R.wanted = q.get('gl3d') !== '0' && q.get('gl') !== '1';   // ?gl=1 still asks for the older experimental renderer
   R.solid = q.get('solid') === '1';
   window.JN_RIDGE = R;
 })();
