@@ -136,7 +136,7 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const TOPIC = { terrorism: 'Terrorism', security: 'Security', 'music-production': 'Music production' };
+const TOPIC = { terrorism: 'Terrorism', security: 'Security', cyber: 'Cyber', 'music-production': 'Music production' };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https:\/\/[^\s"<>]+$/.test(u) ? u : null;
 const fmtDate = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
