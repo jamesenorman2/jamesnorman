@@ -3,7 +3,7 @@
 // Needs ANTHROPIC_API_KEY and SHIFT_TOKEN, like the Night Shift.
 
 import { switchedOff } from '../lib/switches.js';
-import { runDesk } from '../lib/research.js';
+import { runDesk, postDue } from '../lib/research.js';
 import { num } from '../lib/models.js';
 
 const DB = 'https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1';
@@ -50,19 +50,23 @@ export default async function handler(req, res) {
     who = 'visitor';
   }
 
-  let recent = '';
-  try { recent = (await db('jn_blog?select=title&order=id.desc&limit=8')).map(p => p.title).join(' | '); } catch (e) { /* first run */ }
+  let recent = '', withPost = true;
+  try {
+    const posts = await db('jn_blog?select=id,title,created_at&order=id.desc&limit=8');
+    recent = posts.map(p => p.title).join(' | ');
+    withPost = who === 'admin' || postDue(posts[0]);
+  } catch (e) { /* first run */ }
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
 
   // GCHQ's terrorism incident round-up is weekly (Mondays, UK time, or whenever there isn't one yet);
-  // the rest of the desk, and the daily post, run every day. On other days the last round-up carries forward.
+  // the rest of the desk runs every day, with a post every 3 to 7 days. On other days the last round-up carries forward.
   let previousIncidents = [];
   try { const [last] = await db('jn_desk?select=incidents&order=id.desc&limit=1'); previousIncidents = (last && Array.isArray(last.incidents)) ? last.incidents : []; } catch (e) { /* none yet */ }
   const monday = new Date().toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Europe/London' }) === 'Monday';
   const weekly = monday || !previousIncidents.length;
 
   let desk;
-  try { desk = await runDesk({ today, recent, weekly, previousIncidents }); }
+  try { desk = await runDesk({ today, recent, weekly, withPost, previousIncidents }); }
   catch (e) { return res.status(502).json({ ok: false, error: 'The research desk failed: ' + (e && e.status ? `API ${e.status}` : 'error') }); }
   if (!desk.ok) return res.status(200).json({ ok: false, ran: true, error: desk.error });
 
@@ -70,10 +74,10 @@ export default async function handler(req, res) {
     const saved = await db('rpc/jn_post_desk', { p_token: process.env.SHIFT_TOKEN, p_post: desk.post, p_incidents: desk.incidents, p_briefs: desk.briefs });
     if (!saved.ok) return res.status(500).json({ ok: false, error: saved.error });
     const g = desk.grumble;
-    await db('rpc/jn_post_crew', { p_token: process.env.SHIFT_TOKEN, p_agent: 'grumble', p_report: {
+    if (withPost) await db('rpc/jn_post_crew', { p_token: process.env.SHIFT_TOKEN, p_agent: 'grumble', p_report: {
       summary: g.ok ? (g.verdict === 'hold' ? `Held today’s post: “${(desk.held || {}).title || ''}”` : `Passed today’s post with ${g.changes.length} change${g.changes.length === 1 ? '' : 's'}`) : 'Couldn’t review today',
       note: g.note, changes: g.changes, verdict: g.verdict, title: (desk.post || desk.held || {}).title || null } }).catch(() => null);
-    return res.status(200).json({ ok: true, ran: true, trigger: who, post: saved.id, title: desk.post ? desk.post.title : null, held_by_grumble: !desk.post,
+    return res.status(200).json({ ok: true, ran: true, trigger: who, post: saved.id, title: desk.post ? desk.post.title : null, held_by_grumble: !!desk.held,
       incidents: desk.incidents.length, briefs: desk.briefs.length, sources_searched: desk.searched, grumble: g.note });
   } catch (e) { return res.status(503).json({ ok: false, error: 'Could not save' }); }
 }
