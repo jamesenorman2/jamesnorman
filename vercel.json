@@ -40,9 +40,6 @@
     "api/crew.js": {
       "maxDuration": 300,
       "includeFiles": "ABOUT.md"
-    },
-    "api/move.js": {
-      "maxDuration": 120
     }
   },
   "headers": [
