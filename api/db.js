@@ -13,6 +13,9 @@ export function route(url) {                                    // the address a
   const path = (params.get('path') || u.pathname.replace(/^\/api\/db\/?/, '')).replace(/^\/|\/$/g, '');
   params.delete('path');
   const fresh = params.has('fresh'); params.delete('fresh');    // the admin page asks for the latest, not the copy kept for visitors
+  // keep only what a query is made of: select, order, limit, offset and filters like “key=eq.now_playing”. Anything else on the address (tracking
+  // tags, Vercel's own share marks) would be taken for a column name and refused.
+  for (const [k, v] of [...params]) if (!/^(select|order|limit|offset)$/.test(k) && !(/^[a-z][a-z_]*$/.test(k) && /^(not\.)?(eq|neq|gt|gte|lt|lte|in|is|like|ilike)\./.test(v))) params.delete(k);
   return { path, params, fresh };
 }
 
