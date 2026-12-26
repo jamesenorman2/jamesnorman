@@ -6,7 +6,7 @@ import { dbFetch } from '../lib/db.js';
 const TABLES = new Set(['jn_blog', 'jn_catalogue', 'jn_crew', 'jn_desk', 'jn_idea_reviews', 'jn_night_shift', 'jn_scores', 'jn_site_settings']);
 const CALLS = new Set(['jn_view', 'jn_vote', 'jn_answer', 'jn_listen', 'jn_contact',
   'jn_admin_login', 'jn_catalogue_remove', 'jn_messages', 'jn_review_idea', 'jn_set_budget', 'jn_set_stickmen', 'jn_set_track', 'jn_set_track_notes', 'jn_usage_report']);
-const MAX_ROWS = 1000, USUAL_ROWS = 200;
+const MAX_ROWS = 1000, BIG = new Set(['jn_night_shift', 'jn_crew']);     // the two tables with long rows give 100 unless asked
 
 export function route(url) {                                    // the address as asked for, or as vercel.json rewrites it (/api/db?path=…)
   const u = new URL(url, 'http://site'), params = u.searchParams;
@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       if (!TABLES.has(path)) return res.status(404).json({ error: 'No such table' });
-      const limit = Number(params.get('limit')) || USUAL_ROWS; params.set('limit', String(Math.min(Math.max(1, Math.floor(limit)), MAX_ROWS)));
+      const limit = Number(params.get('limit')) || (BIG.has(path) ? 100 : MAX_ROWS); params.set('limit', String(Math.min(Math.max(1, Math.floor(limit)), MAX_ROWS)));
       const r = await dbFetch(`${path}?${params}`), text = await r.text();
       if (!r.ok) return res.status(r.status >= 500 || r.status === 401 || r.status === 403 ? 503 : 400).json({ error: 'Database ' + r.status });
       if (!fresh) res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30');      // one answer does for everybody for half a minute

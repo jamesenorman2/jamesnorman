@@ -102,10 +102,8 @@
     <div class="row"><button type="submit">Sign in</button></div>
     <div class="msg" id="loginMsg" role="status"></div>
   </form>
-  <div id="emailLogin" style="margin-top:1.4rem">
-    <label for="em">Or sign in with your email</label>
-    <input id="em" type="email" autocomplete="email" placeholder="you@example.com">
-    <div class="row"><button type="button" class="ghost" id="emSend">Email me a sign-in link</button><button type="button" class="ghost" id="emGoogle">Sign in with Google</button></div>
+  <div id="googleLogin" style="margin-top:1.4rem" hidden>
+    <div class="row"><button type="button" class="ghost" id="emGoogle">Sign in with Google</button></div>
     <div class="msg" id="emMsg" role="status"></div>
   </div>
 
@@ -299,13 +297,12 @@
 </main>
 
 <script src="https://w.soundcloud.com/player/api.js"></script>
-<script src="/assets/stickmen.js?v=24"></script>
-<script src="/assets/tracks.js?v=1"></script>
+<script src="/assets/stickmen.js?v=25"></script>
+<script src="/assets/tracks.js?v=2"></script>
 <script>
 (() => {
 'use strict';
-const API = 'https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1';
-const KEY = 'sb_publishable_hc4qj9_jLSC388ntEKhaLA_RBlGvA1v';
+const API = '/api/db';              // the site's own way to its database; “fresh” asks for the latest, not the half-minute copy visitors get
 const SC_URL_RE = /^https:\/\/(www\.|m\.)?soundcloud\.com\/[^\s"<>]+$/;
 const $ = id => document.getElementById(id);
 
@@ -315,7 +312,7 @@ let previewed = null;        // { url, title } once the preview has loaded
 // Saving the house settings: refuse to overwrite changes made somewhere else (another tab or device) since this page loaded, so nothing already saved can be wiped by an old copy
 async function rpcStick(args) {
   try {
-    const r = await fetch(`${API}/jn_site_settings?key=eq.stickmen&select=value`, { headers: { apikey: KEY }, cache: 'no-store' }), [row] = r.ok ? await r.json() : [];
+    const r = await fetch(`${API}/jn_site_settings?key=eq.stickmen&select=value&fresh=1`, { cache: 'no-store' }), [row] = r.ok ? await r.json() : [];
     const serverRev = (row && row.value && Number(row.value.rev)) || 0;
     if (serverRev !== (Number(SM.cfg.rev) || 0)) return { ok: false, error: 'The settings were changed somewhere else since you opened this page. Reload the page and try again, so nothing you added is lost.' };
     args.p_value.rev = serverRev + 1;
@@ -325,7 +322,7 @@ async function rpcStick(args) {
 async function rpc(fn, body) {
   const r = await fetch(`${API}/rpc/${fn}`, {
     method: 'POST',
-    headers: { apikey: KEY, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   });
   if (!r.ok) throw new Error('Server error ' + r.status);
@@ -336,7 +333,7 @@ function say(el, text, kind) { el.textContent = text; el.className = 'msg' + (ki
 
 async function showCurrent() {
   try {
-    const r = await fetch(`${API}/jn_site_settings?key=eq.now_playing&select=value,updated_at`, { headers: { apikey: KEY }, cache: 'no-store' });
+    const r = await fetch(`${API}/jn_site_settings?key=eq.now_playing&select=value,updated_at&fresh=1`, { cache: 'no-store' });
     const [row] = await r.json();
     const v = row && row.value;
     const cur = $('current');
@@ -364,7 +361,7 @@ $('login').addEventListener('submit', async e => {
 });
 function enter(pw) {
   password = pw;
-  $('login').hidden = true; $('emailLogin').hidden = true;
+  $('login').hidden = true; $('googleLogin').hidden = true;
   $('panel').hidden = false;
   showCurrent();
   loadIdeas();
@@ -373,20 +370,21 @@ function enter(pw) {
   loadBackups(); loadNotes(); loadMessages();
   $('url').focus();
 }
-// Signing in with an email link or Google: the page comes back with a token in the address; the site checks it and, for your address only, lets you in
-$('emSend').addEventListener('click', async () => {
-  const msg = $('emMsg'), email = $('em').value.trim(); if (!email) { say(msg, 'Type your email address first.', 'err'); return; }
-  say(msg, 'Sending…');
-  try { const r = await fetch('/api/admin-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'send', email }) }); const j = await r.json();
-    if (j.setup) { say(msg, j.error, 'err'); return; }
-    say(msg, 'If that address is allowed in, a sign-in link is on its way. Open it on this device.', 'ok'); } catch (e) { say(msg, 'Couldn’t send it. Try again.', 'err'); }
+// Signing in with Google: the page comes back with a token in the address; the site checks it and, for your address only, lets you in.
+// Turn GOOGLE_ON on once https://www.jamesnorman.co.uk/admin/ is on the redirect list in Google Cloud (see api/admin-session.js).
+const GOOGLE_ON = false, GOOGLE_ID = '600756246926-n3tle3lg4o8fnn8aeb2uiod1ko6edqvl.apps.googleusercontent.com';
+$('googleLogin').hidden = !GOOGLE_ON;
+$('emGoogle').addEventListener('click', () => {
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  sessionStorage.setItem('jn-admin-nonce', nonce);
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: GOOGLE_ID, redirect_uri: location.origin + '/admin/', response_type: 'id_token', scope: 'openid email', prompt: 'select_account', nonce });
 });
-$('emGoogle').addEventListener('click', () => { location.href = 'https://ynhyylnsbvmdasyyalcg.supabase.co/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + '/admin/'); });
 (async () => {
-  const h = new URLSearchParams(location.hash.replace(/^#/, '')), token = h.get('access_token'); if (!token) return;
+  const h = new URLSearchParams(location.hash.replace(/^#/, '')), token = h.get('id_token'); if (!token) return;
   history.replaceState(null, '', location.pathname);                                             // take the token out of the address bar straight away
+  const nonce = sessionStorage.getItem('jn-admin-nonce') || ''; sessionStorage.removeItem('jn-admin-nonce');
   const msg = $('emMsg'); say(msg, 'Signing you in…');
-  try { const r = await fetch('/api/admin-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'session', token }) }); const j = await r.json();
+  try { const r = await fetch('/api/admin-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, nonce }) }); const j = await r.json();
     if (!j.ok) { say(msg, j.error || 'Couldn’t sign you in.', 'err'); return; }
     const res = await rpc('jn_admin_login', { p_password: j.password }); if (!res.ok) { say(msg, 'The sign-in worked but the stored password was refused. Check ADMIN_PASSWORD on Vercel.', 'err'); return; }
     enter(j.password);
@@ -399,8 +397,8 @@ async function loadIdeas() {
   const box = $('ideaList');
   try {
     const [shift, reviews] = await Promise.all([
-      fetch(`${API}/jn_night_shift?select=ideas:log->jobs->ideas&order=id.desc&limit=1`, { headers: { apikey: KEY }, cache: 'no-store' }).then(r => r.json()),
-      fetch(`${API}/jn_idea_reviews?select=*`, { headers: { apikey: KEY }, cache: 'no-store' }).then(r => r.ok ? r.json() : [])
+      fetch(`${API}/jn_night_shift?select=ideas:log->jobs->ideas&order=id.desc&limit=1&fresh=1`, { cache: 'no-store' }).then(r => r.json()),
+      fetch(`${API}/jn_idea_reviews?select=*&fresh=1`, { cache: 'no-store' }).then(r => r.ok ? r.json() : [])
     ]);
     const ideas = ((shift[0] && shift[0].ideas && shift[0].ideas.archive) || []).filter(i => i.id);
     const byId = new Map(reviews.map(r => [r.idea_id, r]));
@@ -591,7 +589,7 @@ function readAgents() {
 // ─── The track catalogue ───
 async function loadCatalogue() {
   try {
-    const rows = await fetch(`${API}/jn_catalogue?select=url,title&order=added_at.desc&limit=1000`, { headers: { apikey: KEY }, cache: 'no-store' }).then(r => r.ok ? r.json() : []);
+    const rows = await fetch(`${API}/jn_catalogue?select=url,title&order=added_at.desc&limit=1000&fresh=1`, { cache: 'no-store' }).then(r => r.ok ? r.json() : []);
     $('catCount').textContent = rows.length;
     $('catList').innerHTML = rows.slice(0, 60).map(t => `<li style="display:flex;gap:.8rem;align-items:center;padding:.3rem 0;border-top:1px solid #222"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(t.title || t.url)}</span><button type="button" class="ghost mini" data-curl="${escH(t.url)}">Remove</button></li>`).join('') + (rows.length > 60 ? `<li class="small">…and ${rows.length - 60} more</li>` : '') || '<li class="small">Nothing added yet.</li>';
   } catch (e) { $('catList').innerHTML = '<li class="small">Couldn’t load the catalogue.</li>'; }
@@ -685,7 +683,7 @@ const tnClean = u => String(u || '').split('?')[0].replace(/\/$/, '');
 async function loadNotes() {
   try {
     const [rows, list] = await Promise.all([
-      fetch(`${API}/jn_site_settings?key=eq.track_notes&select=value`, { headers: { apikey: KEY }, cache: 'no-store' }).then(r => r.ok ? r.json() : []),
+      fetch(`${API}/jn_site_settings?key=eq.track_notes&select=value&fresh=1`, { cache: 'no-store' }).then(r => r.ok ? r.json() : []),
       fetch('/api/tracks', { cache: 'no-store' }).then(r => r.ok ? r.json() : { tracks: [] }).catch(() => ({ tracks: [] }))
     ]);
     const v = (rows[0] && rows[0].value) || {};
@@ -776,7 +774,7 @@ $('msgList').addEventListener('click', e => { const b = e.target.closest('[data-
 
 async function loadCrewBits() {
   try {
-    const rows = await fetch(`${API}/jn_crew?select=agent,report&agent=in.(bunsen,spanner)&order=id.desc&limit=6`, { headers: { apikey: KEY }, cache: 'no-store' }).then(r => r.ok ? r.json() : []);
+    const rows = await fetch(`${API}/jn_crew?select=agent,report&agent=in.(bunsen,spanner)&order=id.desc&limit=6&fresh=1`, { cache: 'no-store' }).then(r => r.ok ? r.json() : []);
     const b = (rows.find(r => r.agent === 'bunsen') || {}).report, sp = (rows.find(r => r.agent === 'spanner') || {}).report;
     if (b) { $('liQ').textContent = b.question || ''; $('liPost').value = b.linkedin_post || ''; }
     if (sp && Array.isArray(sp.builds) && sp.builds.length) {

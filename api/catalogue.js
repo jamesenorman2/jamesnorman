@@ -1,15 +1,11 @@
 // Add tracks to your catalogue from the admin page: paste SoundCloud track links, and the site looks up each title through SoundCloud's public
 // oEmbed answer, then saves them in the jn_catalogue table (the homepage and the Night Shift pick from it, alongside the feed and any API key).
 //   POST { password, urls: [...] }   ->  { ok, added, titled }
-const DB = 'https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1';
-const KEY = 'sb_publishable_hc4qj9_jLSC388ntEKhaLA_RBlGvA1v';
+import { db } from '../lib/db.js';
+
 const URL_RE = /^https:\/\/(www\.|m\.)?soundcloud\.com\/[^\s"<>]+$/;
 
-async function rpc(fn, body) {
-  const r = await fetch(`${DB}/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(`Database ${r.status}`);
-  return r.json();
-}
+const rpc = (fn, body) => db(`rpc/${fn}`, body);
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');

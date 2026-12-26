@@ -286,8 +286,7 @@
     customsHere() { const a = SM.duty().agent; return SM.customs().filter(m => m.agent === a); },
     async load() {
       try {
-        const r = await fetch('https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1/jn_site_settings?key=eq.stickmen&select=value',
-          { headers: { apikey: 'sb_publishable_hc4qj9_jLSC388ntEKhaLA_RBlGvA1v' }, cache: 'no-store' });
+        const r = await fetch('/api/db/jn_site_settings?key=eq.stickmen&select=value' + (/^\/admin/.test(location.pathname) ? '&fresh=1' : ''), { cache: 'no-store' });
         if (!r.ok) return;
         const [row] = await r.json();
         if (row && row.value) SM.apply(row.value);

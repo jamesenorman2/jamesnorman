@@ -12,23 +12,17 @@
 // repository with "Contents: read and write" and "Deployments: read". GITHUB_REPO (default jamesenorman2/jamesnorman)
 // and GITHUB_BASE (default main) can override where it looks.
 
-const DB = 'https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1';
-const DB_KEY = 'sb_publishable_hc4qj9_jLSC388ntEKhaLA_RBlGvA1v';
+import { db } from '../lib/db.js';
+
 const REPO = process.env.GITHUB_REPO || 'jamesenorman2/jamesnorman';
 const BASE = process.env.GITHUB_BASE || 'main';
 const PREFIX = 'snapshot/';
-// the database tables anyone can read with the site's public key; copied as they stand (newest rows first, capped)
+// the database tables the site shows; copied as they stand (newest rows first, capped)
 const TABLES = [
   { t: 'jn_site_settings' }, { t: 'jn_blog', order: 'id.desc', limit: 500 }, { t: 'jn_desk', order: 'id.desc', limit: 200 },
   { t: 'jn_night_shift', order: 'id.desc', limit: 100 }, { t: 'jn_crew', order: 'id.desc', limit: 400 },
-  { t: 'jn_idea_reviews' }, { t: 'jn_scores', limit: 3000 }
+  { t: 'jn_idea_reviews' }, { t: 'jn_catalogue', limit: 1000 }, { t: 'jn_scores', limit: 1000 }
 ];
-
-async function db(path, body) {
-  const r = await fetch(`${DB}/${path}`, { method: body ? 'POST' : 'GET', headers: { apikey: DB_KEY, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-  if (!r.ok) throw new Error(`Database ${r.status}`);
-  return r.json();
-}
 
 async function gh(path, opts = {}) {
   const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
@@ -52,11 +46,7 @@ async function dumpDatabase() {
   const out = {};
   await Promise.all(TABLES.map(async ({ t, order, limit }) => {
     const q = `select=*${order ? '&order=' + order : ''}${limit ? '&limit=' + limit : ''}`;
-    try {
-      let r = await fetch(`${DB}/${t}?${q}`, { headers: { apikey: DB_KEY } });
-      if (!r.ok && order) r = await fetch(`${DB}/${t}?select=*${limit ? '&limit=' + limit : ''}`, { headers: { apikey: DB_KEY } });   // no such column: take it unordered
-      out[t] = r.ok ? await r.json() : { error: `HTTP ${r.status}` };
-    } catch (e) { out[t] = { error: 'unreachable' }; }
+    try { out[t] = await db(`${t}?${q}`, undefined, 20000); } catch (e) { out[t] = { error: e.message }; }
   }));
   return out;
 }

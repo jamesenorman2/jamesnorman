@@ -320,7 +320,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 <div class="drop">Release to play</div>
 <input type="file" id="file" accept="audio/*">
 
-<script src="/assets/stickmen.js?v=24"></script>
+<script src="/assets/stickmen.js?v=25"></script>
 <script src="/assets/ridge-gl.js?v=2"></script>
 <script>
 (() => {
@@ -328,9 +328,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 const SM = window.JN_STICK;
 
 /* ─── Settings ───────────────────────────────────────────── */
-// Where the admin page's chosen song is kept (read-only key; safe to be public).
-const SETTINGS_URL = 'https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1/jn_site_settings?key=eq.now_playing&select=value';
-const SETTINGS_KEY = 'sb_publishable_hc4qj9_jLSC388ntEKhaLA_RBlGvA1v';
+// Where the admin page's chosen song is kept.
+const SETTINGS_URL = '/api/db/jn_site_settings?key=eq.now_playing&select=value';
 // If no song has been chosen, play the latest uploads from this profile.
 const DEFAULT_SOUNDCLOUD = 'https://soundcloud.com/jamesnormal';
 const SC_URL_RE = /^https:\/\/(www\.|m\.)?soundcloud\.com\/[^\s"<>]+$/;
@@ -412,7 +411,7 @@ async function chosenTrack() {
   const q = new URLSearchParams(location.search).get('track');   // ?track=<SoundCloud link> plays that track
   if (q && SC_URL_RE.test(q)) return { url: q, fixed: true };
   try {                                                         // a song set on the admin page wins
-    const [row] = await (await fetch(SETTINGS_URL, { headers: { apikey: SETTINGS_KEY }, cache: 'no-store' })).json();
+    const [row] = await (await fetch(SETTINGS_URL, { cache: 'no-store' })).json();
     const url = row && row.value && row.value.url;
     if (url && SC_URL_RE.test(url)) return { url, fixed: true };
   } catch (e) { /* no override */ }
@@ -422,7 +421,7 @@ async function chosenTrack() {
   const [catalogue, rows] = await Promise.all([
     fetch('/api/tracks').then(r => r.json()).then(d => d.tracks || []).catch(() => []),
     fetch(SETTINGS_URL.replace(/jn_site_settings.*$/, 'jn_night_shift?select=dj:log->dj,battle:log->battle&order=id.desc&limit=24'),
-      { headers: { apikey: SETTINGS_KEY }, cache: 'no-store' }).then(r => r.json()).catch(() => [])
+      { cache: 'no-store' }).then(r => r.json()).catch(() => [])
   ]);
   const pool = new Map();
   for (const t of catalogue) if (SC_URL_RE.test(t.url)) pool.set(t.url, { ...t, by: CREW[Math.floor(Math.random() * CREW.length)] });
@@ -563,8 +562,7 @@ let score = null, cueIdx = -1, look = 'plain', lookColour = null, freeLookUntil 
 async function loadScore(url) {
   score = null; cueIdx = -1; lloydKey = ''; lloydState = null;
   try {
-    const rows = await (await fetch(SETTINGS_URL.replace(/jn_site_settings.*$/, 'jn_scores?select=score&track_url=eq.' + encodeURIComponent(url)),
-      { headers: { apikey: SETTINGS_KEY } })).json();
+    const rows = await (await fetch(SETTINGS_URL.replace(/jn_site_settings.*$/, 'jn_scores?select=score&track_url=eq.' + encodeURIComponent(url)))).json();
     if (rows[0] && rows[0].score && Array.isArray(rows[0].score.cues)) { score = rows[0].score; if (score.by === 'Agent Pickle') score.by = 'Agent Masterpiece'; }   // older cue sheets carry the old name
   } catch (e) { score = null; }
 }
@@ -3335,10 +3333,10 @@ requestAnimationFrame(frame);
 })();
 })();
 </script>
-<script src="/assets/config.js"></script>
+<script src="/assets/config.js?v=2"></script>
 <script src="/assets/konami.js"></script>
-<script src="/assets/tracks.js?v=1" defer></script>
-<script src="/assets/nowmeta.js?v=1" defer></script>
+<script src="/assets/tracks.js?v=2" defer></script>
+<script src="/assets/nowmeta.js?v=2" defer></script>
 <script src="/assets/tvmode.js?v=1" defer></script>
 <script src="/assets/vip.js?v=1" defer></script>
 <script>

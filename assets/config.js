@@ -1,12 +1,10 @@
-/* Public, read-only connection details for the site's small database.
-   The publishable key can only read public settings and call the password-checked functions. */
+/* The site's small database, reached through the site itself (/api/db: a short list of reads and calls, see api/db.js). */
 window.JN = {
-  api: 'https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1',
-  key: 'sb_publishable_hc4qj9_jLSC388ntEKhaLA_RBlGvA1v',
+  api: '/api/db',
   soundcloud: 'https://soundcloud.com/jamesnormal',
   linkedin: 'https://www.linkedin.com/in/james-norman-beng-ceng-miet-rses-4b065b1/',
   async get(path) {
-    const r = await fetch(`${this.api}/${path}`, { headers: { apikey: this.key }, cache: 'no-store' });
+    const r = await fetch(`${this.api}/${path}`, { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   },
@@ -26,7 +24,7 @@ window.JN = {
     try {
       let ref = '';
       try { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h.replace(/^www\./, ''); } catch (e) { /* no referrer */ }
-      fetch(`${this.api}/rpc/jn_view`, { method: 'POST', keepalive: true, headers: { apikey: this.key, 'Content-Type': 'application/json' },
+      fetch(`${this.api}/rpc/jn_view`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_path: (path || location.pathname).slice(0, 100), p_ref: ref.slice(0, 80), p_mobile: matchMedia('(pointer: coarse)').matches }) }).catch(() => {});
     } catch (e) { /* counting is optional */ }
   },
@@ -36,7 +34,7 @@ window.JN = {
   async rpc(fn, body) {
     const r = await fetch(`${this.api}/rpc/${fn}`, {
       method: 'POST',
-      headers: { apikey: this.key, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);

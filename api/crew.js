@@ -2,17 +2,9 @@
 // claimed through the database so two visitors can't start the same agent. Triggered by pages (GET),
 // the daily cron (CRON_SECRET), or the admin page (POST + password, optionally { agent } to force one).
 import { switchedOff } from '../lib/switches.js';
+import { db } from '../lib/db.js';
 import { CREW } from '../lib/crew.js';
 import { hasAI } from '../lib/models.js';
-
-const DB = 'https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1';
-const DB_KEY = 'sb_publishable_hc4qj9_jLSC388ntEKhaLA_RBlGvA1v';
-
-async function db(path, body) {
-  const r = await fetch(`${DB}/${path}`, { method: body ? 'POST' : 'GET', headers: { apikey: DB_KEY, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-  if (!r.ok) throw new Error(`Database ${r.status}`);
-  return r.json();
-}
 
 async function authorised(req) {
   if (process.env.CRON_SECRET && req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`) return 'cron';

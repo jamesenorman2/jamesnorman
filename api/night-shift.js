@@ -14,6 +14,7 @@
 //   SOUNDCLOUD_URL     optional, defaults to https://soundcloud.com/jamesnormal
 
 import { switchedOff } from '../lib/switches.js';
+import { db } from '../lib/db.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { tracked } from '../lib/usage.js';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
@@ -25,8 +26,6 @@ import { doodlebug, pendingIdeas } from '../lib/ideas.js';
 import { WHO } from '../lib/profile.js';
 import { FAST, hasAI, num } from '../lib/models.js';
 
-const DB = 'https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1';
-const DB_KEY = 'sb_publishable_hc4qj9_jLSC388ntEKhaLA_RBlGvA1v';
 const SITE = (process.env.SITE_URL || 'https://www.jamesnorman.co.uk').replace(/\/$/, '');
 const PAGES = ['/', '/music/', '/security/',
   '/security/martyns-law/', '/night-shift/', '/blog/', '/bar/', '/about/', '/admin/', '/assets/site.css', '/assets/flight.js'];
@@ -36,16 +35,6 @@ const SC_URL_RE = /^https:\/\/(www\.|m\.)?soundcloud\.com\/[^\s"<>]+$/;
 
 const decode = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
-
-async function db(path, body) {
-  const r = await fetch(`${DB}/${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: { apikey: DB_KEY, 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if (!r.ok) throw new Error(`Database ${r.status}`);
-  return r.json();
-}
 
 async function authorised(req) {
   const secret = process.env.CRON_SECRET;

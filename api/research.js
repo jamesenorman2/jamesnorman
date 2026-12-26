@@ -3,22 +3,11 @@
 // Needs ANTHROPIC_API_KEY and SHIFT_TOKEN, like the Night Shift.
 
 import { switchedOff } from '../lib/switches.js';
+import { db } from '../lib/db.js';
 import { runDesk, postDue } from '../lib/research.js';
 import { num } from '../lib/models.js';
 
-const DB = 'https://ynhyylnsbvmdasyyalcg.supabase.co/rest/v1';
-const DB_KEY = 'sb_publishable_hc4qj9_jLSC388ntEKhaLA_RBlGvA1v';
 const EVERY_HOURS = num('DESK_EVERY_HOURS', 24);
-
-async function db(path, body) {
-  const r = await fetch(`${DB}/${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: { apikey: DB_KEY, 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if (!r.ok) throw new Error(`Database ${r.status}`);
-  return r.json();
-}
 
 async function authorised(req) {
   const secret = process.env.CRON_SECRET;

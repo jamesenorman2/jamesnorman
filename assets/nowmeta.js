@@ -46,7 +46,7 @@
   if (!/^[a-z0-9]{8,32}$/.test(id)) { id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''); try { sessionStorage.setItem('jn-listener', id); } catch (e) { /* fine */ } }
   let lastBeat = 0, wasOn = false;
   const beat = on => { if (!window.JN || !JN.rpc) return; lastBeat = Date.now(); JN.rpc('jn_listen', { p_id: id, p_on: on }).then(n => { crowd = on ? Math.max(1, +n || 0) : 0; paint(); }).catch(() => {}); };
-  addEventListener('pagehide', () => { if (wasOn && window.JN) try { fetch(`${JN.api}/rpc/jn_listen`, { method: 'POST', keepalive: true, headers: { apikey: JN.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_on: false }) }); } catch (e) { /* fine */ } });
+  addEventListener('pagehide', () => { if (wasOn && window.JN) try { fetch(`${JN.api}/rpc/jn_listen`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_on: false }) }); } catch (e) { /* fine */ } });
 
   setInterval(async () => {
     if (!el && !mount()) return;
