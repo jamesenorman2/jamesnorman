@@ -1,4 +1,4 @@
-/* The front page's now-playing line, under the track title: BPM and key (from James's track notes), the drink that goes
+/* The front page's now-playing line, in the quiet line under the waveform: BPM and key (from James's track notes), the drink that goes
    with it (a link into the Bar), how many people are listening right now, and the story behind the track if there is one.
    The listener count: while music plays, this browser says so every 30 seconds under a random id kept for this visit only
    (no cookies, nothing that identifies anyone); the count is everyone who said so in the last 75 seconds. */
@@ -6,8 +6,8 @@
   const now = () => { try { return window.JN_NOW ? window.JN_NOW() : null; } catch (e) { return null; } };
   const css = document.createElement('style');
   css.textContent = `
-    .nowmeta{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.35rem .9rem;font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:#8a8a8a;
-      max-width:min(62ch,60vw);opacity:0;transition:opacity .8s;pointer-events:auto}
+    .nowmeta{display:flex;align-items:center;gap:0 1.6rem;white-space:nowrap;font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:#8a8a8a;
+      opacity:0;transition:opacity .8s;pointer-events:auto}
     .nowmeta.on{opacity:1}
     .nowmeta a{color:#bdbdbd;text-decoration:none;border-bottom:1px solid transparent;transition:color .3s,border-color .3s}
     .nowmeta a:hover,.nowmeta a:focus-visible{color:#fff;border-color:#fff}
@@ -15,7 +15,7 @@
     @keyframes nmPulse{50%{opacity:.25}}
     body.shell-on .nowmeta{display:none}
     body.ui-hidden .nowmeta,body.tv .nowmeta{display:none}
-    @media(max-width:700px){.nowmeta{justify-content:center;max-width:92vw;font-size:.56rem}}`;
+    @media(max-width:700px){.nowmeta{gap:0 1rem;letter-spacing:.14em}.nowmeta .num,.nowmeta .solo{display:none}}   /* phones: one short line, so only the drink, the story and other people */`;
   document.head.appendChild(css);
 
   let el = null, key = '', crowd = 0, line = '';
@@ -29,15 +29,15 @@
   async function describe(url) {
     if (!window.JN_TRACKS) return '';
     const n = await JN_TRACKS.note(url), d = JN_TRACKS.pairing(url, n), bits = [];
-    if (n && n.bpm) bits.push(`<span>${esc(n.bpm)} BPM</span>`);
-    if (n && n.key) bits.push(`<span>${esc(n.key)}</span>`);
+    if (n && n.bpm) bits.push(`<span class="num">${esc(n.bpm)} BPM</span>`);
+    if (n && n.key) bits.push(`<span class="num">${esc(n.key)}</span>`);
     bits.push(d.id ? `<a href="/bar/#${esc(d.id)}" title="Make it in the Bar">Goes with a ${esc(d.title)}</a>` : `<span>Goes with ${esc(d.title)}</span>`);
     if (n && (n.story || n.made)) bits.push(`<a href="${esc(JN_TRACKS.page(url))}">Behind the track &rarr;</a>`);
     return bits.join('');
   }
   const paint = () => {
     if (!el) return;
-    const c = crowd > 1 ? `<span class="crowd" title="People with the music playing on this site right now"><i></i>${crowd} on the dancefloor</span>` : crowd === 1 ? `<span class="crowd" title="People with the music playing on this site right now"><i></i>Just you on the dancefloor</span>` : '';
+    const c = crowd > 1 ? `<span class="crowd" title="People with the music playing on this site right now"><i></i>${crowd} on the dancefloor</span>` : crowd === 1 ? `<span class="crowd solo" title="People with the music playing on this site right now"><i></i>Just you on the dancefloor</span>` : '';
     el.innerHTML = line + c;
   };
 
