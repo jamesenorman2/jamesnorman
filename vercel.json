@@ -13,6 +13,15 @@
       "schedule": "15 7 * * *"
     }
   ],
+  "regions": [
+    "lhr1"
+  ],
+  "rewrites": [
+    {
+      "source": "/api/db/:path*",
+      "destination": "/api/db?path=:path*"
+    }
+  ],
   "functions": {
     "api/night-shift.js": {
       "maxDuration": 300,
@@ -31,6 +40,9 @@
     "api/crew.js": {
       "maxDuration": 300,
       "includeFiles": "ABOUT.md"
+    },
+    "api/move.js": {
+      "maxDuration": 120
     }
   },
   "headers": [
