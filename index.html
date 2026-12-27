@@ -261,6 +261,39 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
     body:not(.shell-on) .stickbtn{left:.7rem}
     body:not(.shell-on) .status.quiet{display:none}      /* who picked it: said on bigger screens, where there is room */
   }
+  /* WHILE MUSIC PLAYS the player has to read at a glance: solid buttons, the title in ordinary letters, the time, and a dark
+     floor behind it all so the visuals never run through the words */
+  .ui::before{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(var(--floorB) + 5rem);opacity:0;transition:opacity .8s;pointer-events:none;
+    background:linear-gradient(to top,#000 0,#000 calc(100% - 6rem),transparent)}
+  body.music-on:not(.shell-on) .ui::before{opacity:.92}
+  body.music-on .pp{opacity:1}
+  body.music-on .pp svg *{fill:currentColor}
+  .clock{display:none;color:#fff;font-variant-numeric:tabular-nums}
+  body.music-on:not(.shell-on) .clock:not(:empty){display:inline}
+  body.music-on:not(.shell-on) .right{gap:0 1.8rem}
+  body.music-on:not(.shell-on) .clock{flex:none}
+  body.music-on:not(.shell-on) .nowmeta{flex:0 1 auto;min-width:0;flex-wrap:wrap;overflow:hidden;gap:0 1.8rem}        /* what doesn't fit drops off whole, never cut in half */
+  body.music-on:not(.shell-on) .right>*{line-height:var(--lineH);height:var(--lineH)}
+  body.music-on:not(.shell-on) .right>.now{height:auto}
+  body.music-on:not(.shell-on) :is(.clock,.nowmeta,.status,.hush button){font-size:.82rem;font-weight:400;letter-spacing:.01em;text-transform:none}
+  body.music-on:not(.shell-on) :is(.nowmeta,.nowmeta a,.status){color:#bdbdbd}
+  body.music-on:not(.shell-on) .hush button{opacity:.75}
+  body.music-on:not(.shell-on) .hush button:is(:hover,:focus-visible){opacity:1}
+  body.music-on:not(.shell-on) .now{font-size:1.15rem;line-height:1.3;letter-spacing:.01em;text-transform:none;color:#fff}
+  @media(min-width:701px){body.music-on:not(.shell-on){--playW:2.6rem;--skipW:5.2rem;--rowH:2.8rem}
+    body.music-on:not(.shell-on) .pp{width:2.6rem;height:2.6rem} body.music-on:not(.shell-on) .pp.sk{width:2.1rem;height:2.1rem}}
+  @media(max-width:700px){body.music-on:not(.shell-on){--scrubH:44px;--rowH:56px;--playW:46px}
+    body.music-on:not(.shell-on) .transport .pp{width:46px;height:46px}
+    body.music-on:not(.shell-on) .now{font-size:.94rem;line-height:1.25;-webkit-line-clamp:3}
+    body.music-on:not(.shell-on) .right{width:calc(100% - 3.4rem)}
+    /* Full screen is the usual corners icon on a phone, which leaves room for the words */
+    body.music-on:not(.shell-on) #fullBtn{font-size:0;width:32px;height:32px;margin-right:-6px;opacity:.9;
+      background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center/18px no-repeat}
+    body.music-on:not(.shell-on) :is(.right,.nowmeta){gap:0 1rem}
+    body.music-on:not(.shell-on) :is(.clock,.nowmeta,.status){font-size:.75rem}}
+  body.music-on:not(.shell-on) .nowmeta>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  body.music-on nav.site a{color:#fff;font-weight:400}
+  body.shell-on.music-on .now{font-size:.74rem;letter-spacing:.01em;text-transform:none;color:#fff}
 </style>
 </head>
 <body>
@@ -300,6 +333,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
     </div>
     <div class="right">
       <a class="now" id="now" target="_blank" rel="noopener"></a>
+      <span class="clock" id="clock"></span>
       <div class="status" id="status">Loading</div>
     </div>
   </footer>
@@ -2120,19 +2154,24 @@ const sctx = scrub.getContext('2d');
 let scrubbing = false, filePeaks = null;
 function trackInfo() {
   if (lastMedia === 'file' && audioEl && audioEl.src && filePeaks && audioEl.duration) {
-    return { peaks: filePeaks, frac: audioEl.currentTime / audioEl.duration };
+    return { peaks: filePeaks, frac: audioEl.currentTime / audioEl.duration, ms: audioEl.duration * 1000 };
   }
   if (wave && scDuration) {
     const pos = scPos + (scPlaying ? performance.now() - scPosAt : 0);
-    return { peaks: wave, frac: Math.min(1, pos / scDuration), lo: waveLo, hi: waveHi };
+    return { peaks: wave, frac: Math.min(1, pos / scDuration), lo: waveLo, hi: waveHi, ms: scDuration };
   }
   return null;
 }
 const scrubBox = { w: 0, h: 0 };
 if (window.ResizeObserver) new ResizeObserver(es => { const c = es[0].contentRect; scrubBox.w = c.width; scrubBox.h = c.height; }).observe(scrub);
+// how far in, and how long: "4:05 / 58:20"
+const clockEl = document.getElementById('clock');
+const clock = (ms, long) => { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = String(t % 60).padStart(2, '0'); return long ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
 function drawScrub() {
   const info = trackInfo();
   scrub.hidden = !info;
+  const say = info ? `${clock(info.frac * info.ms, info.ms >= 36e5)} / ${clock(info.ms, info.ms >= 36e5)}` : '';
+  if (clockEl.textContent !== say) clockEl.textContent = say;
   if (!info) return;
   // the size is cached (ResizeObserver) so drawing never forces a layout in the middle of a frame
   if (!scrubBox.w) { const b = scrub.getBoundingClientRect(); scrubBox.w = b.width; scrubBox.h = b.height; }
@@ -2151,7 +2190,7 @@ function drawScrub() {
     path.moveTo(x + 0.5, mid - a); path.lineTo(x + 0.5, mid + a);
   }
   sctx.strokeStyle = 'rgba(255,255,255,.95)'; sctx.stroke(played);
-  sctx.strokeStyle = 'rgba(255,255,255,.3)'; sctx.stroke(ahead);
+  sctx.strokeStyle = 'rgba(255,255,255,.4)'; sctx.stroke(ahead);
   const px = Math.round(info.frac * r.width) + 0.5;
   sctx.strokeStyle = '#fff';
   sctx.beginPath(); sctx.moveTo(px, 0); sctx.lineTo(px, r.height); sctx.stroke();
@@ -3341,7 +3380,7 @@ requestAnimationFrame(frame);
 <script src="/assets/config.js?v=2"></script>
 <script src="/assets/konami.js"></script>
 <script src="/assets/tracks.js?v=2" defer></script>
-<script src="/assets/nowmeta.js?v=3" defer></script>
+<script src="/assets/nowmeta.js?v=4" defer></script>
 <script src="/assets/tvmode.js?v=1" defer></script>
 <script src="/assets/vip.js?v=1" defer></script>
 <script>

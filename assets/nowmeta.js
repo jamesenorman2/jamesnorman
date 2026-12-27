@@ -22,7 +22,7 @@
   const mount = () => {
     const t = document.getElementById('now'); if (!t) return false;
     el = document.createElement('div'); el.className = 'nowmeta'; el.id = 'nowMeta'; el.setAttribute('aria-live', 'polite');
-    t.insertAdjacentElement('afterend', el); return true;
+    (document.getElementById('clock') || t).insertAdjacentElement('afterend', el); return true;
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
